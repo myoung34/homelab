@@ -247,7 +247,7 @@
         message: >
           {%- set ns = namespace(names=[]) -%}
           {%- for e in wet -%}
-          {%- set ns.names = ns.names + [device_attr(e, 'name_by_user')
+            {%- set ns.names = ns.names + [device_attr(e, 'name_by_user')
                 or device_attr(e, 'name') or state_attr(e, 'friendly_name') or e] -%}
           {%- endfor -%}
           💧🚨 WATER LEAK DETECTED: {{ ns.names | join(', ') }}
