@@ -1,26 +1,3 @@
-resource "datadog_monitor" "pi_undervoltage" {
-  draft_status           = "published"
-  enable_logs_sample     = true
-  evaluation_delay       = 0
-  groupby_simple_monitor = false
-  include_tags           = true
-  message                = "{{@talos_node.name}} logged {{value}} `Undervoltage detected!` kernel lines in the last hour.\nThe Pi firmware caps the ARM clock while under-volted, so every container's CPU time balloons, probes time out (Longhorn engine-image, CSI) and ArgoCD health checks hit their deadline. Fix is hardware: PSU / USB-C cable / PoE HAT. Confirm with `talosctl -n {{@talos_node.name}} dmesg | grep -c Undervoltage`.\n@slack-ops"
-  name                   = "Pi undervoltage on {{@talos_node.name}}"
-  new_group_delay        = 0
-  notify_audit           = false
-  notify_no_data         = false
-  query                  = "logs(\"service:talos @msg:*Undervoltage\\ detected*\").index(\"*\").rollup(\"count\").by(\"@talos_node\").last(\"1h\") > 10"
-  renotify_interval      = 720
-  renotify_occurrences   = 0
-  require_full_window    = false
-  tags                   = ["component:talos", "hw:pi", "team:homelab"]
-  timeout_h              = 0
-  type                   = "log alert"
-  monitor_thresholds {
-    critical = "10"
-  }
-}
-
 resource "datadog_monitor" "all_nomad_jobs_have_died" {
   draft_status         = "published"
   evaluation_delay     = 0

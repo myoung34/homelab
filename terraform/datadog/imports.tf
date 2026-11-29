@@ -64,11 +64,6 @@ import {
 }
 
 import {
-  to = datadog_monitor.pi_undervoltage
-  id = "349019739"
-}
-
-import {
   to = datadog_monitor.cpu_saturated
   id = "349019743"
 }
