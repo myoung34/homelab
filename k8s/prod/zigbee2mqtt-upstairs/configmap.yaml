@@ -92,3 +92,6 @@ data:
       '0x00158d008cd0540e':
         friendly_name: laundry_room
         description: laundry room
+      '0xa4c138f6e4383717':
+        friendly_name: garage-light
+        description: Garage light
