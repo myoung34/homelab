@@ -17,6 +17,42 @@ metadata:
   name: local-path-provisioner-service-account
   namespace: local-path-storage
 ---
+# RBAC matches upstream v0.0.37 deploy/local-path-storage.yaml: helper
+# pods are managed only in this namespace (POD_NAMESPACE); cluster-wide
+# access is read-only except PVs.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: local-path-provisioner-role
+  namespace: local-path-storage
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  verbs:
+  - get
+  - list
+  - watch
+  - create
+  - patch
+  - update
+  - delete
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: local-path-provisioner-bind
+  namespace: local-path-storage
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: local-path-provisioner-role
+subjects:
+- kind: ServiceAccount
+  name: local-path-provisioner-service-account
+  namespace: local-path-storage
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
@@ -28,6 +64,8 @@ rules:
   - nodes
   - persistentvolumeclaims
   - configmaps
+  - pods
+  - pods/log
   verbs:
   - get
   - list
@@ -35,11 +73,15 @@ rules:
 - apiGroups:
   - ""
   resources:
-  - endpoints
   - persistentvolumes
-  - pods
   verbs:
-  - '*'
+  - get
+  - list
+  - watch
+  - create
+  - patch
+  - update
+  - delete
 - apiGroups:
   - ""
   resources:
