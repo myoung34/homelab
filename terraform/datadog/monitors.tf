@@ -213,13 +213,14 @@ resource "datadog_monitor" "pi_5_nic_stalling" {
   new_group_delay        = 0
   notify_audit           = false
   notify_no_data         = false
-  query                  = "logs(\"service:talos (@msg:*TX\\ stall\\ detected* OR @msg:*NETDEV\\ WATCHDOG* OR @msg:*end0\\:\\ Link\\ is\\ Down*)\").index(\"*\").rollup(\"count\").by(\"@talos_node\").last(\"15m\") > 0"
-  renotify_interval      = 120
-  renotify_occurrences   = 0
-  require_full_window    = false
-  tags                   = ["component:talos", "hw:pi5", "team:homelab"]
-  timeout_h              = 0
-  type                   = "log alert"
+  # fluent-bit renames Talos' msg to message, so match the text, not @msg.
+  query                = "logs(\"service:talos (\\\"TX stall detected\\\" OR \\\"NETDEV WATCHDOG\\\" OR \\\"end0: Link is Down\\\")\").index(\"*\").rollup(\"count\").by(\"@talos_node\").last(\"15m\") > 0"
+  renotify_interval    = 120
+  renotify_occurrences = 0
+  require_full_window  = false
+  tags                 = ["component:talos", "hw:pi5", "team:homelab"]
+  timeout_h            = 0
+  type                 = "log alert"
   monitor_thresholds {
     critical = "0"
   }
