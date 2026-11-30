@@ -112,12 +112,12 @@ EOH
 # 718k of 1.17M talos lines/day. The UniFi update monitors match
 # fw-download / ubnt-dpi-util lines, which still pass.
 # Exclude rules OR together. wevent is checked as the parsed program
-# name too, since the parser moves "wevent[123]:" out of message.
+# name too, since the parser moves "/sbin/wevent[123]:" out of message.
 [FILTER]
     Name    grep
     Match   unifi
     Exclude message (APUpdateBeaconFrame|wevent)
-    Exclude appname ^wevent
+    Exclude appname wevent
 
 [FILTER]
     Name    grep
