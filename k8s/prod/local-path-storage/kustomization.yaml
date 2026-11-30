@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: local-path-storage
 
 # kustomize build "github.com/rancher/local-path-provisioner/deploy?ref=v0.0.23" >chart.yaml
+# RBAC since synced to v0.0.37 (namespaced pod Role, no wildcards).
 resources:
   - chart.yaml
 
