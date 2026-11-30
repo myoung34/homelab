@@ -50,6 +50,11 @@ spec:
       backoffLimit: 0
       activeDeadlineSeconds: 110
       template:
+        metadata:
+          labels:
+            # Otherwise Datadog names the logs after the image (service:k8s,
+            # from alpine/k8s) or "undefined".
+            tags.datadoghq.com/service: io-pressure-tainter
         spec:
           serviceAccountName: io-pressure-tainter
           restartPolicy: Never

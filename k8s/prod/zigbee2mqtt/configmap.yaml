@@ -26,6 +26,13 @@ data:
     advanced:
       last_seen: ISO_8601
       log_level: info
+      # JSON console output: the plain format carries ANSI colour codes
+      # ("\x1b[32minfo"), so Datadog parsed neither level nor message.
+      log_console_json: true
+      # "MQTT publish: topic ..., payload {...}" for every device update was
+      # most of the ~8k lines/day.
+      log_namespaced_levels:
+        z2m:mqtt: warning
       log_output:
         - console
       network_key: '!secrets network_key'

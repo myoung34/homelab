@@ -227,6 +227,11 @@ helmCharts:
           baseUrl: "http://aperture.kagent.svc.cluster.local"
     controller:
       loglevel: "info"
+      # Drops kube-probe /health "Request completed" lines and the periodic
+      # MCP server re-registration (2 lines per server, every minute): ~13k
+      # of the controller's ~11-15k lines/day. Real reconcile errors stay.
+      podAnnotations:
+        ad.datadoghq.com/controller.logs: '[{"source": "kagent", "service": "kagent-controller", "log_processing_rules": [{"type": "exclude_at_match", "name": "health_and_mcp_resync", "pattern": "\"path\": \"/health\"|registering remote MCP server|successfully registered remote MCP server"}]}]'
       # No CPU limit anywhere in kagent: it bursts to ~0.5 cores reconciling
       # agents, and throttling slows every agent rollout. The chart's default
       # CPU limits are removed by the no-cpu-limit patch above.
@@ -270,6 +275,10 @@ helmCharts:
         repository: myoung34/homelab/skills-init
         tag: 0.10.6-a2a414v0-cap-compact-orphan-reinit-bashto-reconfirm-ocr
     ui:
+      # nginx logs every kube-probe GET /health, and supervisord wraps each
+      # in a "DEBG 'nginx' stdout output:" header line: ~14k lines/day.
+      podAnnotations:
+        ad.datadoghq.com/ui.logs: '[{"source": "kagent", "service": "kagent-ui", "log_processing_rules": [{"type": "exclude_at_match", "name": "kube_probes", "pattern": "kube-probe/|DEBG ''[^'']+'' stdout output:"}]}]'
       resources:
         requests:
           cpu: 10m
