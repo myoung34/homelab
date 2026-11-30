@@ -1,0 +1,55 @@
+# Trivy ignore list (YAML format: per-path scoping with a reason).
+# Keep entries path-scoped so new workloads still trip the check.
+misconfigurations:
+  # Noise on nearly every workload; keep higher-signal KSV checks
+  # (privileged, hostNetwork, capabilities, RBAC wildcards).
+  - id: KSV-0118
+    statement: Default security context configured
+  - id: KSV-0014
+    statement: Root file system is not read-only
+
+  - id: KSV-0017
+    paths:
+      - k8s/prod/hass/hass.yaml
+      - k8s/prod/esphome/esphome.yaml
+      - k8s/prod/zigbee2mqtt/zigbee2mqtt.yaml
+      - k8s/prod/zigbee2mqtt-upstairs/zigbee2mqtt.yaml
+      - k8s/prod/ser2net/ser2net-zwave.yaml
+      - k8s/prod/klipper/enderbig.yaml
+      - k8s/prod/klipper/enderleft.yaml
+      - k8s/prod/klipper/enderright.yaml
+    statement: Privileged for host USB/serial/Bluetooth devices (Zigbee, Z-Wave, BLE, printer MCUs).
+  - id: KSV-0017
+    paths:
+      - k8s/prod/amdgpu-device-plugin/daemonset.yaml
+    statement: AMD GPU device plugin must be privileged to register devices with the kubelet.
+  - id: KSV-0017
+    paths:
+      - k8s/prod/actions-runner/actions.yaml
+    statement: >-
+      Runner needs privileged for Docker builds. Accepted while OctoKode repos
+      are private; revisit if any repo goes public with fork PRs.
+
+  - id: KSV-0009
+    paths:
+      - k8s/prod/hass/hass.yaml
+      - k8s/prod/esphome/esphome.yaml
+      - k8s/prod/zigbee2mqtt/zigbee2mqtt.yaml
+      - k8s/prod/zigbee2mqtt-upstairs/zigbee2mqtt.yaml
+    statement: hostNetwork for mDNS/SSDP discovery and LAN device traffic.
+
+  - id: KSV-0121
+    paths:
+      - k8s/prod/klipper/enderbig.yaml
+      - k8s/prod/klipper/enderleft.yaml
+      - k8s/prod/klipper/enderright.yaml
+    statement: hostPath /dev so the printer MCU survives USB re-enumeration.
+  - id: KSV-0121
+    paths:
+      - k8s/prod/amdgpu-device-plugin/daemonset.yaml
+    statement: Device plugin needs kubelet device-plugins socket dir and /sys.
+
+  - id: DS-0002
+    paths:
+      - images/ollama/Dockerfile
+    statement: Runtime is the official ollama/ollama ROCm image, which runs as root for GPU access.

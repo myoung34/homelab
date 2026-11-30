@@ -84,11 +84,6 @@ spec:
             cpu: 675m
             memory: 1Gi
         securityContext:
-          capabilities:
-            add:
-            - NET_ADMIN
-            - NET_RAW
-            - SYS_ADMIN
           privileged: true
         startupProbe:
           failureThreshold: 30
