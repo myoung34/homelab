@@ -366,10 +366,10 @@ resource "datadog_monitor" "synology_login_event" {
   new_group_delay        = 0
   notify_audit           = false
   on_missing_data        = "default"
-  # DSM 7 logs "User [x] from [ip] logged in successfully via [DSM]"; the old
-  # DSM 6 "signed in to [DSM] successfully" text never matches. SSH and other
-  # protocols log the same line with their own [..], left out on purpose.
-  query                = "logs(\"service:synology \\\"logged in successfully via [DSM]\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  # DSM web logins: "User [x] from [ip] signed in to [DSM] successfully via
+  # [password]." SSH etc. log "logged in successfully via [SSH]" instead;
+  # left out on purpose.
+  query                = "logs(\"service:synology \\\"signed in to [DSM] successfully\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
