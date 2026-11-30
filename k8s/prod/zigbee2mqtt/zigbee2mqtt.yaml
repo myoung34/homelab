@@ -111,11 +111,6 @@ spec:
           protocol: TCP
 
         securityContext:
-          capabilities:
-            add:
-            - NET_ADMIN
-            - NET_RAW
-            - SYS_ADMIN
           privileged: true
 
         volumeMounts:
