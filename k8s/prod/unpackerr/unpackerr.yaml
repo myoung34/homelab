@@ -29,7 +29,7 @@ spec:
       # completed downloads next to the archive, waits for the import, then
       # deletes the extracted copy. The library keeps it as a hardlink.
       - name: unpackerr
-        image: golift/unpackerr:1.0.1
+        image: golift/unpackerr:v1.1.0
         imagePullPolicy: IfNotPresent
         envFrom:
         - secretRef:
