@@ -17,12 +17,25 @@ kind: ClusterRole
 metadata:
   name: admin-user
 rules:
+# admin-user is the Argo UI login token (server auth-mode=client); no
+# workflow pod runs as it. Read access covers logs and the events tab;
+# delete covers retry/resubmit, which deletes the failed pods.
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  - pods/log
+  - events
+  verbs:
+  - get
+  - list
+  - watch
 - apiGroups:
   - ""
   resources:
   - pods
   verbs:
-  - '*'
+  - delete
 - apiGroups:
   - argoproj.io
   resources:
