@@ -125,7 +125,7 @@ helmCharts:
 - name: argo-workflows
   releaseName: argocd-workflows
   namespace: argocd
-  version: 2.0.19
+  version: 2.0.20
   includeCRDs: true
   repo: https://argoproj.github.io/argo-helm
   valuesInline:
