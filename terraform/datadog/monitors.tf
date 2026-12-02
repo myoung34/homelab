@@ -49,7 +49,7 @@ resource "datadog_monitor" "cpu_saturated" {
   draft_status         = "published"
   evaluation_delay     = 0
   include_tags         = true
-  message              = "{{host.name}} 5-min load per core averaged {{value}} over 30m.\nOn the 4-core Pis this means runnable tasks are queuing: exec probes (4s timeouts) start failing and pods crash-loop. Check `talosctl -n <node> read /proc/pressure/cpu`, `kubectl top pods -A --sort-by=cpu` for the node, and the undervoltage monitor.\n@slack-ops"
+  message              = "{{host.name}} 5-min load per core averaged {{value}} over 30m.\nOn the 4-core Pis this means runnable tasks are queuing: exec probes (4s timeouts) start failing and pods crash-loop. Check `talosctl -n <node> read /proc/pressure/cpu` and `kubectl top pods -A --sort-by=cpu` for the node.\n@slack-ops"
   name                 = "CPU saturated on {{host.name}}"
   new_group_delay      = 0
   notify_audit         = false
@@ -64,8 +64,6 @@ resource "datadog_monitor" "cpu_saturated" {
   monitor_thresholds {
     critical          = "4"
     critical_recovery = "3"
-    warning           = "2.5"
-    warning_recovery  = "2"
   }
 }
 
@@ -275,7 +273,7 @@ resource "datadog_monitor" "argocd_app_unhealthy" {
   draft_status         = "published"
   evaluation_delay     = 0
   include_tags         = true
-  message              = "ArgoCD app {{name.name}} has been {{health_status.name}} for 30m.\n`kubectl get application -n argocd {{name.name}} -o jsonpath='{.status.health}{.status.conditions}'`. Unknown with `context deadline exceeded` on a CRD means the application-controller is CPU-starved (see the CPU saturated / undervoltage monitors).\nmax across hosts on purpose: the argocd check runs on every node agent, so sum would count each app ~10x.\n@slack-ops"
+  message              = "ArgoCD app {{name.name}} has been {{health_status.name}} for 30m.\n`kubectl get application -n argocd {{name.name}} -o jsonpath='{.status.health}{.status.conditions}'`. Unknown with `context deadline exceeded` on a CRD means the application-controller is CPU-starved (see the CPU saturated monitor).\nmax across hosts on purpose: the argocd check runs on every node agent, so sum would count each app ~10x.\n@slack-ops"
   name                 = "ArgoCD app {{name.name}} is {{health_status.name}}"
   new_group_delay      = 0
   notify_audit         = false
