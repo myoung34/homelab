@@ -4,6 +4,7 @@
     "config:recommended",
     "helpers:pinGitHubActionDigests"
   ],
+  "platformAutomerge": false,
   "packageRules": [
     {
       "matchUpdateTypes": [
@@ -49,13 +50,14 @@
       "enabled": false
     },
     {
-      "description": "Renovate ships a release almost every day and the image only runs the config validator, so bump it once a month",
+      "description": "Renovate ships a release almost every day and the image only runs the config validator, so bump it once a month. GitHub merges it once required checks pass; by Renovate's next run a newer release has usually shipped, which re-bumps the PR and restarts checks (#2600)",
       "matchPackageNames": [
         "ghcr.io/renovatebot/renovate"
       ],
       "schedule": [
         "* 0-3 1 * *"
-      ]
+      ],
+      "platformAutomerge": true
     },
     {
       "description": "Hold kagent charts at 0.10.6: the agent images come from images/kagent-adk, so a chart bump also needs KAGENT_VERSION, A2A_VERSION and the image tags moved by hand. Remove once kagent ships a2aproject/a2a-go#414 (see images/kagent-adk/Dockerfile)",
@@ -95,13 +97,6 @@
         "mkuf/moonraker"
       ],
       "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-(?<build>\\d+)-g[0-9a-f]+)?$"
-    },
-    {
-      "description": "An ollama/ollama bump also bumps the patched qwen image, whose tag only exists once ollama-image builds it. That check isn't required, so Renovate merges itself after all checks pass, not GitHub after the required ones",
-      "matchPackageNames": [
-        "ollama/ollama"
-      ],
-      "platformAutomerge": false
     },
     {
       "description": "silo tags are RELEASE.<date>T<time>Z, which docker versioning can't order",
