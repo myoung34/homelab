@@ -21,7 +21,7 @@ terraform {
       version = "~> 0.30"
     }
   }
-  required_version = "1.17.2"
+  required_version = "1.17.3"
 }
 
 provider "tailscale" {}
