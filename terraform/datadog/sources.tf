@@ -21,7 +21,7 @@ terraform {
       version = "~> 4.32"
     }
   }
-  required_version = "1.17.2"
+  required_version = "1.17.3"
 }
 
 # DD_API_KEY / DD_APP_KEY from the environment; see README.md.
