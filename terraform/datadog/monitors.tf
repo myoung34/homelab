@@ -64,8 +64,6 @@ resource "datadog_monitor" "cpu_saturated" {
   monitor_thresholds {
     critical          = "4"
     critical_recovery = "3"
-    warning           = "2.5"
-    warning_recovery  = "2"
   }
 }
 
