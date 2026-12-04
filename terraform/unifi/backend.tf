@@ -22,7 +22,7 @@ terraform {
     # the zones and policies in firewall.tf. Everything else stays on paultyng.
     unifizbf = {
       source  = "ubiquiti-community/unifi"
-      version = "~> 0.65"
+      version = "~> 0.70"
     }
   }
   required_version = "1.17.3"
