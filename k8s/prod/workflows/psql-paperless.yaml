@@ -35,7 +35,7 @@ spec:
 
               cat run.sh
               bash run.sh
-          image: alpine:3.24.4
+          image: alpine:3.25.0
           env:
           - name: ZAPIER_WEBHOOK_URL
             valueFrom:

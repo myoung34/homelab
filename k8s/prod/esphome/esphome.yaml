@@ -114,7 +114,7 @@ spec:
             secretKeyRef:
               key: secrets
               name: esphome
-        image: alpine:3.24.4
+        image: alpine:3.25.0
         imagePullPolicy: IfNotPresent
         name: copy
         volumeMounts:
