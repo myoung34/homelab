@@ -62,3 +62,17 @@ kind: UserVolumeConfig
 name: longhorn
 trim:
   enabled: false
+---
+# AI workloads only on cluster41: ollama, kagent, immich's ML. Everything
+# else stays on the Pis, so cluster41 dying no longer takes ArgoCD and the
+# rest with it (2026-12-03). Things that must run here tolerate the taint:
+# Longhorn (ollama volumes), Datadog, NFD and the GPU device plugins.
+#
+# Talos hands these to the kubelet as registerWithTaints, which only applies
+# when the Node object is first created, and NodeRestriction stops a worker
+# changing its own taints later. On the existing node it was set by hand
+# once: kubectl taint node cluster41 homelab/ai=true:NoSchedule
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+taints:
+  homelab/ai: "true:NoSchedule"

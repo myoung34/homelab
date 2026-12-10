@@ -54,8 +54,9 @@ ArgoCD picks the app up automatically (ApplicationSet git generator over
 - Image tags are pinned `v3.4.2` (current release at the time of writing),
   server and machine-learning together so the two stay compatible. Bump them
   through Renovate rather than hand-editing, per repo convention.
-- Node affinity: the server **prefers** `cluster41` (amd64, real CPU); the
-  machine-learning pod **requires** it - the inference work is CPU-bound and
+- Node affinity: the server **requires** LSE atomics (klipper today) and stays
+  off `cluster41`, which is tainted `homelab/ai` for AI workloads only. The
+  machine-learning pod **requires** `cluster41` and tolerates the taint - the inference work is CPU-bound and
   slow on a Pi, and cluster41 is the only amd64 node with real CPU. The Pi 4s
   (ARMv8.0) will SIGILL on arm64 images built for ARMv8.1+.
 - Face recognition / smart search / OCR run in the ML service, pointed at the

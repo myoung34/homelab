@@ -31,7 +31,7 @@ from Jellyfin's Dashboard → API Keys).
 
 ## Gotchas
 
-- **Prefers cluster41**, but can run elsewhere if it's down (CPU
-  transcoding on an arm64 board will be slow).
+- **Not on cluster41**: that node is tainted `homelab/ai` for AI workloads
+  only, so transcoding runs on an arm64 board's CPU (slow; direct play is fine).
 - **No UDP discovery**: without hostNetwork, clients add the server by URL.
 - **Config is on Longhorn** (`jellyfin-config`, 20 Gi, nightly backup).
