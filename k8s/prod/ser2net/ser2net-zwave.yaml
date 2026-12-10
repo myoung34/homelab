@@ -53,7 +53,7 @@ spec:
     spec:
       containers:
         - name: ser2net-zwave
-          image: jippi/ser2net:4.6.10
+          image: jippi/ser2net:4.6.11
           resources:
             requests:
               cpu: 10m
