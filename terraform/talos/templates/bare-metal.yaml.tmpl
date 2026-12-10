@@ -43,3 +43,22 @@ apiVersion: v1alpha1
 kind: WatchdogTimerConfig
 device: /dev/watchdog0
 timeout: 2m
+---
+# No fstrim on cluster41. Talos 1.14's generated config trims every volume
+# weekly (FilesystemTrimConfig, 7d, a fixed per-node slot: Thu ~14:49 UTC
+# here). cluster41's NVMe can't take it: the 64 GB of DISCARDs time out, the
+# controller reset fails ("Device not ready; aborting reset") and the drive
+# stays gone until a power cycle, while Talos keeps running from RAM. That
+# took the node out on 2026-10-29, 2026-11-19 and 2026-12-03, each at 14:50
+# UTC. The longhorn volume is on the same drive, so it's off too.
+apiVersion: v1alpha1
+kind: VolumeConfig
+name: EPHEMERAL
+trim:
+  enabled: false
+---
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: longhorn
+trim:
+  enabled: false
