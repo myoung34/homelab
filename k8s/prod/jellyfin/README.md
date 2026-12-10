@@ -1,7 +1,7 @@
 Jellyfin
 ========
 
-Media server on cluster41, reading the NAS share `/volume1/Media` read-only
+Media server reading the NAS share `/volume1/Media` read-only
 at `/media`. Replaced Plex, whose off-network playback needs a paid pass.
 
 - **Public / tailnet:** `https://media.king-gila.ts.net` (Tailscale Funnel).
@@ -31,7 +31,8 @@ from Jellyfin's Dashboard → API Keys).
 
 ## Gotchas
 
-- **Not on cluster41**: that node is tainted `homelab/ai` for AI workloads
-  only, so transcoding runs on an arm64 board's CPU (slow; direct play is fine).
+- **Prefers cluster41** for CPU transcoding and can fall back to an arm64
+  board. The Funnel proxy stays on cluster41. Use the LAN URL on your home
+  network if cluster41 is down.
 - **No UDP discovery**: without hostNetwork, clients add the server by URL.
 - **Config is on Longhorn** (`jellyfin-config`, 20 Gi, nightly backup).

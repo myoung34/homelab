@@ -66,13 +66,11 @@ helmCharts:
     # Only the manager and global manager take resources from the chart. The
     # instance-manager (engines/replicas, the data path) and CSI sidecars are
     # left alone: a limit there would stall volume I/O.
-    # cluster41 is tainted homelab/ai (AI workloads only) but holds Longhorn's
-    # biggest disk and the ollama volumes, so Longhorn has to run there. The
-    # manager DaemonSet takes tolerations from Helm; instance-manager,
-    # engine-image, CSI plugin and share-manager take them from the
-    # taintToleration setting below. Changing that setting restarts every
-    # Longhorn component (storage briefly unavailable) and fully applies only
-    # once volumes are detached or at the hourly settings sync.
+    # cluster41 holds Longhorn's biggest disk and the Ollama volumes. The
+    # manager DaemonSet takes tolerations from Helm. Instance managers, engine
+    # images, CSI and share managers take them from taintToleration below.
+    # Longhorn waits for all volumes to detach before updating existing
+    # components. See terraform/talos/README.md for the rollout order.
     longhornManager:
       tolerations:
         - key: homelab/ai

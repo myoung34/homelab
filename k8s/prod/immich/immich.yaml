@@ -48,15 +48,29 @@ spec:
       # ML: int_parsing). No service-link env vars.
       enableServiceLinks: false
       automountServiceAccountToken: true
-      # Not on cluster41: it is tainted homelab/ai for AI workloads only
-      # (the ML pod below tolerates it). Require LSE atomics: the Pi 4s are
-      # ARMv8.0, and an arm64 image built for ARMv8.1+ passes its probe and
-      # then SIGILLs serving a request.
+      # Prefer cluster41 for transcoding and thumbnails. The arm64 image
+      # requires LSE atomics, so Pi 4s can pass probes and still hit SIGILL.
+      tolerations:
+      - {key: homelab/ai, operator: Exists, effect: NoSchedule}
       affinity:
         nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values: [cluster41]
           requiredDuringSchedulingIgnoredDuringExecution:
             nodeSelectorTerms:
             - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values: [amd64]
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values: [arm64]
               - key: feature.node.kubernetes.io/cpu-cpuid.ATOMICS
                 operator: In
                 values: ["true"]
@@ -264,9 +278,8 @@ spec:
       automountServiceAccountToken: false
       # Required, not preferred: face detection + CLIP + OCR are CPU-bound and
       # slow on a Pi, and cluster41 is the only amd64 node with real CPU. The
-      # server stays preferred because it reads the library over NFS, not the
-      # cache, and can fall back to an arm64 board (direct play, slower
-      # transcodes).
+      # server reads the library over NFS and can fall back to an arm64
+      # board with LSE atomics.
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:

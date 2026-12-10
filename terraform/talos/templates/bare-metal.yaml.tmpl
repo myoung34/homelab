@@ -63,10 +63,10 @@ name: longhorn
 trim:
   enabled: false
 ---
-# AI workloads only on cluster41: ollama, kagent, immich's ML. Everything
-# else stays on the Pis, so cluster41 dying no longer takes ArgoCD and the
-# rest with it (2026-12-03). Things that must run here tolerate the taint:
-# Longhorn (ollama volumes), Datadog, NFD and the GPU device plugins.
+# Reserve cluster41 for AI, Jellyfin, Immich and their supporting services.
+# General workloads such as ArgoCD stay off the node (2026-12-03 outage).
+# Verify Longhorn tolerations before applying the taint or rebooting an
+# already-tainted node. See the rollout steps in terraform/talos/README.md.
 #
 # Talos hands these to the kubelet as registerWithTaints, which only applies
 # when the Node object is first created, and NodeRestriction stops a worker

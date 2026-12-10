@@ -32,6 +32,8 @@ spec:
     pod:
       nodeSelector:
         kubernetes.io/hostname: cluster41
+      tolerations:
+      - {key: homelab/ai, operator: Exists, effect: NoSchedule}
       tailscaleContainer:
         resources:
           requests:

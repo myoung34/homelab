@@ -96,7 +96,7 @@ patches:
       # pods. An explicit allowPrivilegeEscalation: false suppresses it. We
       # no longer use the sandbox (bash-shim.yaml), so nothing here needs
       # more than baseline.
-      # cluster41 is tainted homelab/ai: AI workloads only.
+      # Allow scheduling on tainted cluster41.
       - op: add
         path: /spec/declarative/deployment/tolerations
         value:

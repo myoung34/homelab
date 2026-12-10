@@ -65,7 +65,7 @@ spec:
       # as are the tailnet Ingress (ollama-gp.king-gila.ts.net,
       # tailscale.yaml) and Aperture's "ollama-gp" provider pointing at it;
       # Aperture's config lives outside this repo.
-      # cluster41 is tainted homelab/ai: AI workloads only.
+      # Allow scheduling on tainted cluster41.
       tolerations:
       - {key: homelab/ai, operator: Exists, effect: NoSchedule}
       runtimeClassName: nvidia

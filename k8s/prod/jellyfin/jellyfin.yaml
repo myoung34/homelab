@@ -39,7 +39,18 @@ spec:
         app.kubernetes.io/name: jellyfin
     spec:
       automountServiceAccountToken: false
-      # Not on cluster41: it is tainted homelab/ai for AI workloads only.
+      # Prefer cluster41's CPU for transcoding. A Pi can still serve direct play.
+      tolerations:
+      - {key: homelab/ai, operator: Exists, effect: NoSchedule}
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            preference:
+              matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values: [cluster41]
       containers:
       - name: jellyfin
         image: jellyfin/jellyfin:12.4
