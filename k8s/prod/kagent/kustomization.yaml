@@ -96,6 +96,11 @@ patches:
       # pods. An explicit allowPrivilegeEscalation: false suppresses it. We
       # no longer use the sandbox (bash-shim.yaml), so nothing here needs
       # more than baseline.
+      # cluster41 is tainted homelab/ai: AI workloads only.
+      - op: add
+        path: /spec/declarative/deployment/tolerations
+        value:
+          - {key: homelab/ai, operator: Exists, effect: NoSchedule}
       - op: add
         path: /spec/declarative/deployment/securityContext
         value:
@@ -226,6 +231,8 @@ helmCharts:
         config:
           baseUrl: "http://aperture.kagent.svc.cluster.local"
     controller:
+      tolerations:
+        - {key: homelab/ai, operator: Exists, effect: NoSchedule}
       loglevel: "info"
       # Drops kube-probe /health "Request completed" lines and the periodic
       # MCP server re-registration (2 lines per server, every minute): ~13k
@@ -275,6 +282,8 @@ helmCharts:
         repository: myoung34/homelab/skills-init
         tag: 0.10.6-a2a414v0-cap-compact-orphan-reinit-bashto-reconfirm-ocr
     ui:
+      tolerations:
+        - {key: homelab/ai, operator: Exists, effect: NoSchedule}
       # nginx logs every kube-probe GET /health, and supervisord wraps each
       # in a "DEBG 'nginx' stdout output:" header line: ~14k lines/day.
       podAnnotations:
@@ -358,6 +367,8 @@ helmCharts:
     # and it is independent of `k8s-agent.enabled` below.
     kagent-tools:
       enabled: true
+      tolerations:
+        - {key: homelab/ai, operator: Exists, effect: NoSchedule}
       # THIS is the RBAC the LLM actually wields - the tool server executes
       # every k8s_* tool call under its own SA. The chart's default is
       # readOnly: false, which binds a ClusterRole of apiGroups "*",

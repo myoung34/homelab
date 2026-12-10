@@ -39,21 +39,7 @@ spec:
         app.kubernetes.io/name: jellyfin
     spec:
       automountServiceAccountToken: false
-      # Prefer cluster41: the only amd64 node with real CPU (12 cores, 32 GB)
-      # and no GPU to spare (ollama holds both), so transcoding is CPU-only.
-      # Preferred, not required: if cluster41 is down Jellyfin comes up on an
-      # arm64 board instead (slow transcodes, direct play still fine). LAN
-      # clients reach it through traefik's Cilium LB VIP, which doesn't care
-      # which node this lands on.
-      affinity:
-        nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            preference:
-              matchExpressions:
-              - key: kubernetes.io/hostname
-                operator: In
-                values: [cluster41]
+      # Not on cluster41: it is tainted homelab/ai for AI workloads only.
       containers:
       - name: jellyfin
         image: jellyfin/jellyfin:12.4

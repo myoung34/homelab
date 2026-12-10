@@ -66,7 +66,18 @@ helmCharts:
     # Only the manager and global manager take resources from the chart. The
     # instance-manager (engines/replicas, the data path) and CSI sidecars are
     # left alone: a limit there would stall volume I/O.
+    # cluster41 is tainted homelab/ai (AI workloads only) but holds Longhorn's
+    # biggest disk and the ollama volumes, so Longhorn has to run there. The
+    # manager DaemonSet takes tolerations from Helm; instance-manager,
+    # engine-image, CSI plugin and share-manager take them from the
+    # taintToleration setting below. Changing that setting restarts every
+    # Longhorn component (storage briefly unavailable) and fully applies only
+    # once volumes are detached or at the hourly settings sync.
     longhornManager:
+      tolerations:
+        - key: homelab/ai
+          operator: Exists
+          effect: NoSchedule
       resources:
         requests:
           cpu: 325m
@@ -95,6 +106,7 @@ helmCharts:
       defaultDataLocality: "best-effort"
     defaultSettings:
       concurrentAutomaticEngineUpgradePerNodeLimit: 1
+      taintToleration: "homelab/ai=true:NoSchedule"
       # Only create a default disk on nodes labelled
       # node.longhorn.io/create-default-disk. Talos sets it on every worker:
       # "true" (disk at /var/lib/longhorn) or "config" plus a

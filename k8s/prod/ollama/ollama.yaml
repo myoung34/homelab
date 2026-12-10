@@ -58,6 +58,9 @@ spec:
       # image plus amd.com/gpu never sees /dev/nvidia*.
       nodeSelector:
         feature.node.kubernetes.io/amd-gpu: "true"
+      # cluster41 is tainted homelab/ai: AI workloads only.
+      tolerations:
+      - {key: homelab/ai, operator: Exists, effect: NoSchedule}
       initContainers:
       - name: pull-model
         # Patched Ollama (images/ollama): stock rocm image plus an

@@ -48,21 +48,18 @@ spec:
       # ML: int_parsing). No service-link env vars.
       enableServiceLinks: false
       automountServiceAccountToken: true
-      # Prefer cluster41: the only amd64 node with real CPU (12 cores,
-      # 32 GB), same reasoning as jellyfin. Transcoding and thumbnail work
-      # are CPU-heavy. Preferred, not required: an arm64 board still serves
-      # (direct play, slower transcodes). Avoid the Pi 4s - ARMv8.0 without
-      # LSE atomics; an arm64 image built for ARMv8.1+ passes its probe and
+      # Not on cluster41: it is tainted homelab/ai for AI workloads only
+      # (the ML pod below tolerates it). Require LSE atomics: the Pi 4s are
+      # ARMv8.0, and an arm64 image built for ARMv8.1+ passes its probe and
       # then SIGILLs serving a request.
       affinity:
         nodeAffinity:
-          preferredDuringSchedulingIgnoredDuringExecution:
-          - weight: 100
-            preference:
-              matchExpressions:
-              - key: kubernetes.io/hostname
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: feature.node.kubernetes.io/cpu-cpuid.ATOMICS
                 operator: In
-                values: [cluster41]
+                values: ["true"]
       containers:
       - name: immich
         image: ghcr.io/immich-app/immich-server:v3.4.2
@@ -278,6 +275,9 @@ spec:
               - key: kubernetes.io/hostname
                 operator: In
                 values: [cluster41]
+      # ML inference counts as AI, so it tolerates cluster41's taint.
+      tolerations:
+      - {key: homelab/ai, operator: Exists, effect: NoSchedule}
       containers:
       - name: immich-machine-learning
         # CPU build (the default `DEVICE=cpu` build stage); no GPU here.
