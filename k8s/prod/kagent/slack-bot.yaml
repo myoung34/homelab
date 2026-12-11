@@ -67,6 +67,8 @@ spec:
       labels:
         app: kagent-slack
     spec:
+      tolerations:
+      - {key: homelab/ai, operator: Exists, effect: NoSchedule}
       serviceAccountName: kagent-slack
       automountServiceAccountToken: false
       securityContext:

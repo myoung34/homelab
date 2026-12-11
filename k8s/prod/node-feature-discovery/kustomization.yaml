@@ -62,6 +62,9 @@ helmCharts:
         - key: homelab/io-pressure
           operator: Exists
           effect: NoSchedule
+        - key: homelab/ai
+          operator: Exists
+          effect: NoSchedule
     gc:
       resources:
         requests:

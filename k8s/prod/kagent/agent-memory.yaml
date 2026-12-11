@@ -65,6 +65,8 @@ spec:
       activeDeadlineSeconds: 300
       template:
         spec:
+          tolerations:
+          - {key: homelab/ai, operator: Exists, effect: NoSchedule}
           serviceAccountName: agent-memory
           restartPolicy: Never
           securityContext:

@@ -48,12 +48,10 @@ spec:
       # ML: int_parsing). No service-link env vars.
       enableServiceLinks: false
       automountServiceAccountToken: true
-      # Prefer cluster41: the only amd64 node with real CPU (12 cores,
-      # 32 GB), same reasoning as jellyfin. Transcoding and thumbnail work
-      # are CPU-heavy. Preferred, not required: an arm64 board still serves
-      # (direct play, slower transcodes). Avoid the Pi 4s - ARMv8.0 without
-      # LSE atomics; an arm64 image built for ARMv8.1+ passes its probe and
-      # then SIGILLs serving a request.
+      # Prefer cluster41 for transcoding and thumbnails. The arm64 image
+      # requires LSE atomics, so Pi 4s can pass probes and still hit SIGILL.
+      tolerations:
+      - {key: homelab/ai, operator: Exists, effect: NoSchedule}
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -63,6 +61,19 @@ spec:
               - key: kubernetes.io/hostname
                 operator: In
                 values: [cluster41]
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values: [amd64]
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values: [arm64]
+              - key: feature.node.kubernetes.io/cpu-cpuid.ATOMICS
+                operator: In
+                values: ["true"]
       containers:
       - name: immich
         image: ghcr.io/immich-app/immich-server:v3.4.2
@@ -267,9 +278,8 @@ spec:
       automountServiceAccountToken: false
       # Required, not preferred: face detection + CLIP + OCR are CPU-bound and
       # slow on a Pi, and cluster41 is the only amd64 node with real CPU. The
-      # server stays preferred because it reads the library over NFS, not the
-      # cache, and can fall back to an arm64 board (direct play, slower
-      # transcodes).
+      # server reads the library over NFS and can fall back to an arm64
+      # board with LSE atomics.
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -278,6 +288,9 @@ spec:
               - key: kubernetes.io/hostname
                 operator: In
                 values: [cluster41]
+      # ML inference counts as AI, so it tolerates cluster41's taint.
+      tolerations:
+      - {key: homelab/ai, operator: Exists, effect: NoSchedule}
       containers:
       - name: immich-machine-learning
         # CPU build (the default `DEVICE=cpu` build stage); no GPU here.

@@ -28,7 +28,29 @@ $ cd k8s/prod
 $ for i in $(find . -type d -maxdepth 1); do cd ${_maindir}/k8s/prod/${i}; kustomize build --enable-helm | k apply -f -; done
 ```
 
-To upgrade (see AGENTS.md for the full order). Nodes first, one at a time,
+## cluster41 taint rollout
+
+1. Before merging the Longhorn change, pause workloads that use Longhorn
+   through GitOps during a maintenance window. Wait for **every** Longhorn
+   volume to report `detached`.
+   Keep Longhorn running. Check volume state with:
+   ```sh
+   kubectl -n longhorn-system get volumes.longhorn.io -o custom-columns=NAME:.metadata.name,STATE:.status.state
+   ```
+2. Merge the Longhorn change and let Argo CD sync `taintToleration`. Check for
+   `homelab/ai` with effect `NoSchedule` on the CSI plugin and engine-image
+   DaemonSet templates and on cluster41's instance-manager pods:
+   ```sh
+   kubectl -n longhorn-system get daemonsets -o custom-columns=NAME:.metadata.name,TOLERATIONS:.spec.template.spec.tolerations
+   kubectl -n longhorn-system get pods -l longhorn.io/component=instance-manager --field-selector spec.nodeName=cluster41 -o custom-columns=NAME:.metadata.name,TOLERATIONS:.spec.tolerations
+   ```
+3. Resume workloads through GitOps and verify both Ollama volumes reattach.
+   Complete these checks before applying the taint to a new node or rebooting
+   cluster41 if it is already tainted.
+
+## Upgrade Talos and Kubernetes
+
+See AGENTS.md for the full order. Upgrade nodes first, one at a time,
 on each node's schematic from locals.tf:
 
 ```sh

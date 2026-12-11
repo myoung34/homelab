@@ -25,6 +25,9 @@ spec:
       tolerations:
       - key: CriticalAddonsOnly
         operator: Exists
+      - key: homelab/ai
+        operator: Exists
+        effect: NoSchedule
       containers:
       - name: amdgpu-device-plugin
         image: "rocm/k8s-device-plugin:1.31.0.12"

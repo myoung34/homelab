@@ -100,6 +100,9 @@ helmCharts:
         - key: "homelab/io-pressure"
           operator: "Exists"
           effect: "NoSchedule"
+        - key: "homelab/ai"
+          operator: "Exists"
+          effect: "NoSchedule"
       containers:
         agent:
           # Sized from 14 days of container.cpu.usage / memory.working_set.
