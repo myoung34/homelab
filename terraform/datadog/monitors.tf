@@ -32,7 +32,7 @@ resource "datadog_monitor" "pod_restart_looping" {
   # group (7.6k series a week), and a looping pod that got replaced left its
   # group stuck in Alert. sum, so a replaced pod's count dropping out reads as
   # a negative change, not a restart.
-  query                = "change(max(last_1h),last_1h):sum:kubernetes.containers.restarts{*} by {kube_namespace,kube_container_name} > 5"
+  query                = "change(max(last_1h),last_1h):sum:kubernetes.containers.restarts{*} by {kube_namespace,kube_container_name} > 10"
   renotify_interval    = 720
   renotify_occurrences = 0
   require_full_window  = false
@@ -40,8 +40,7 @@ resource "datadog_monitor" "pod_restart_looping" {
   timeout_h            = 1
   type                 = "query alert"
   monitor_thresholds {
-    critical = "5"
-    warning  = "2"
+    critical = "10"
   }
 }
 
