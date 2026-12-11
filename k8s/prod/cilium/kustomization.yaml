@@ -22,6 +22,14 @@ helmCharts:
   version: 1.20.5
   repo: https://helm.cilium.io
   valuesInline:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: cilium.io/no-schedule
+                  operator: NotIn
+                  values: ["true"]
     # Talos assigns each node's pod CIDR (10.244.x.0/24 out of 10.244.0.0/16).
     ipam:
       mode: kubernetes
