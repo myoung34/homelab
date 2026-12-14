@@ -33,6 +33,7 @@ locals {
       disk_selector      = node.longhorn_disk_selector
       ephemeral_max_size = node.ephemeral_max_size
       longhorn_min_size  = node.longhorn_min_size
+      trim               = node.image != local.bare_metal_image
     })],
     node.image == local.bare_metal_image ? [templatefile("${path.module}/templates/bare-metal.yaml.tmpl", {})] : [],
     node.image == local.rpi_overlay_image ? [templatefile("${path.module}/templates/pi4-cpufreq.yaml.tmpl", {})] : [],

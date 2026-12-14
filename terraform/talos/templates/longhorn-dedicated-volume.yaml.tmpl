@@ -1,3 +1,13 @@
+# trim=false (cluster41 only) turns off fstrim on both volumes. Talos 1.14's
+# generated config trims every volume weekly (FilesystemTrimConfig, 7d, a
+# fixed per-node slot: Thu ~14:49 UTC there). cluster41's NVMe can't take it:
+# the 64 GB of DISCARDs time out, the controller reset fails ("Device not
+# ready; aborting reset") and the drive stays gone until a power cycle, while
+# Talos keeps running from RAM. That took the node out on 2026-10-29,
+# 2026-11-19 and 2026-12-03, each at 14:50 UTC. The longhorn volume is on the
+# same drive, so it's off too. Set here, not in bare-metal.yaml.tmpl: a volume
+# document split across patches loses fields in the provider's merge (see
+# validate.sh).
 apiVersion: v1alpha1
 kind: VolumeConfig
 name: EPHEMERAL
@@ -6,6 +16,10 @@ provisioning:
     match: ${disk_selector}
   maxSize: ${ephemeral_max_size}
   grow: true
+%{ if !trim ~}
+trim:
+  enabled: false
+%{ endif ~}
 ---
 apiVersion: v1alpha1
 kind: UserVolumeConfig
@@ -15,6 +29,10 @@ provisioning:
     match: ${disk_selector}
   minSize: ${longhorn_min_size}
   grow: true
+%{ if !trim ~}
+trim:
+  enabled: false
+%{ endif ~}
 ---
 # Longhorn's data disk is the user volume itself, /var/mnt/longhorn. Never
 # bind it into the kubelet with extraMounts: the bind ends up masked by
