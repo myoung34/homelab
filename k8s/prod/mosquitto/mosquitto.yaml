@@ -131,7 +131,9 @@ spec:
           claimName: mosquitto-data
 ---
 # Retained messages are rebuildable (zigbee2mqtt republishes discovery on
-# restart), so a single-replica dynamic volume is enough.
+# restart), but not single-replica: Longhorn's node-drain-policy
+# (block-if-contains-last-replica) then blocks draining the node holding the
+# one replica, which stalled a Talos upgrade on cluster24.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -143,4 +145,4 @@ spec:
   resources:
     requests:
       storage: 1Gi
-  storageClassName: longhorn-1r
+  storageClassName: longhorn
