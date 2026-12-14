@@ -119,40 +119,40 @@ patches:
               path: skills/ponytail-review
             # Workflow discipline: plan, test, debug, verify, review.
             - url: https://github.com/obra/superpowers
-              ref: v7.0.0
+              ref: v7.1.0
               path: skills/brainstorming
             - url: https://github.com/obra/superpowers
-              ref: v7.0.0
+              ref: v7.1.0
               path: skills/writing-plans
             - url: https://github.com/obra/superpowers
-              ref: v7.0.0
+              ref: v7.1.0
               path: skills/executing-plans
             - url: https://github.com/obra/superpowers
-              ref: v7.0.0
+              ref: v7.1.0
               path: skills/test-driven-development
             - url: https://github.com/obra/superpowers
-              ref: v7.0.0
+              ref: v7.1.0
               path: skills/systematic-debugging
             - url: https://github.com/obra/superpowers
-              ref: v7.0.0
+              ref: v7.1.0
               path: skills/verification-before-completion
             - url: https://github.com/obra/superpowers
-              ref: v7.0.0
+              ref: v7.1.0
               path: skills/requesting-code-review
             - url: https://github.com/obra/superpowers
-              ref: v7.0.0
+              ref: v7.1.0
               path: skills/receiving-code-review
             - url: https://github.com/obra/superpowers
-              ref: v7.0.0
+              ref: v7.1.0
               path: skills/finishing-a-development-branch
             - url: https://github.com/obra/superpowers
-              ref: v7.0.0
+              ref: v7.1.0
               path: skills/using-git-worktrees
             - url: https://github.com/obra/superpowers
-              ref: v7.0.0
+              ref: v7.1.0
               path: skills/subagent-driven-development
             - url: https://github.com/obra/superpowers
-              ref: v7.0.0
+              ref: v7.1.0
               path: skills/dispatching-parallel-agents
           # An occasional clone from the cluster to GitHub stalls with sent
           # bytes never ACKed (seen 2026-10-20: one in ~16, others take ~1s),
