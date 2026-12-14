@@ -44,17 +44,36 @@ chmod +x "$talosctl"
 "$talosctl" gen secrets -o "$work/secrets.yaml" >/dev/null
 
 # One directory per node, one file per patch, in terraform's order.
+#
+# Also fail when two patches set the same volume document (kind + name).
+# talosctl below merges them correctly, but terraform provider 0.12.0
+# (machinery v1.14.0) drops provisioning.diskSelector/minSize when it merges
+# them, so the config validates here and is rejected at apply. Keep each
+# volume document in one patch. Other kinds (KubeNodeConfig) merge fine.
 python3 - "$work" <<'EOF'
-import json, os, sys
+import json, os, re, sys
 work = sys.argv[1]
 d = json.load(open(f"{work}/patches.json"))
+dup = False
 for role in ("controlplane", "worker"):
     for node, patches in d[role].items():
         out = f"{work}/nodes/{role}/{node}"
         os.makedirs(out)
+        seen = {}
         for i, patch in enumerate(patches):
+            for doc in re.split(r"(?m)^---\s*$", patch):
+                kind = re.search(r"(?m)^kind: (\S+)", doc)
+                if not kind or not kind.group(1).endswith("VolumeConfig"):
+                    continue
+                name = re.search(r"(?m)^name: (\S+)", doc)
+                key = (kind.group(1), name.group(1) if name else "")
+                if seen.get(key, i) != i:
+                    print(f"FAIL {role} {node}: {key[0]}/{key[1]} is set in patches {seen[key]} and {i}")
+                    dup = True
+                seen[key] = i
             with open(f"{out}/{i:02d}.yaml", "w") as f:
                 f.write(patch)
+sys.exit(1 if dup else 0)
 EOF
 
 failed=0
