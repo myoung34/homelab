@@ -43,7 +43,8 @@ spec:
     # Caps one reply, thinking included. Matches the tag's num_predict
     # 32768; at ~59 tok/s that's ~9 min.
     maxTokens: 32768
-    # Fail a stuck request in 20 min instead of kagent's 30m default
+    # Fail a stuck request in 30 min instead of kagent's 30m default
     # (go/adk/pkg/models/base.go defaultTimeout). Covers a full 32768-token
-    # reply (~9 min) after reading a full 128k prompt (~2 min at 144 tok/s).
-    timeout: 1200
+    # reply (~9 min at 59 tok/s) after reading a full 128k prompt (~15 min at
+    # 144 tok/s) = ~24 min worst case on a cold cache.
+    timeout: 1800

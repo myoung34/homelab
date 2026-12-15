@@ -7,7 +7,7 @@ spec:
   accessModes:
   - ReadWriteOnce
   capacity:
-    storage: 100Gi
+    storage: 150Gi
   csi:
     driver: driver.longhorn.io
     fsType: ext4
