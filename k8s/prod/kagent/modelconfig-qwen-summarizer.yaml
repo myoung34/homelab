@@ -1,0 +1,26 @@
+# Writes homelab-agent's context-compaction summaries
+# (homelab-agent.yaml spec.declarative.context.compaction.summarizer).
+# Same model and Ollama endpoint as modelconfig-qwen.yaml, thinking off:
+# Ollama maps reasoning_effort "none" to think=false. With thinking on, qwen
+# spent the whole 60s summarizer timeout reasoning (~3k tokens) and never
+# wrote a summary, so compaction failed every step and the session grew to
+# 127k of the 131k context (2026-12-15, session 6646d562).
+apiVersion: kagent.dev/v1alpha2
+kind: ModelConfig
+metadata:
+  name: qwen-summarizer
+  namespace: kagent
+spec:
+  provider: OpenAI
+  model: "qwen3.8:agent"
+  apiKeySecret: aperture-model-key  # pragma: allowlist secret
+  apiKeySecretKey: ANTHROPIC_API_KEY  # pragma: allowlist secret
+  openAI:
+    baseUrl: "http://ollama.ollama.svc.cluster.local:11434/v1"
+    reasoningEffort: none
+    # A summary, not a reply: ADK seeds each one with the previous summary,
+    # so it stays small.
+    maxTokens: 4096
+    # Above KAGENT_SUMMARIZER_TIMEOUT_SECONDS (homelab-agent.yaml), which is
+    # the bound that matters.
+    timeout: 600

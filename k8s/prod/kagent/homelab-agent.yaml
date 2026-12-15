@@ -56,13 +56,16 @@ spec:
     # reached tokenThreshold, everything but the last eventRetentionSize
     # events is folded into one rolling summary (tail retention; ADK seeds
     # each summary with the previous one, so it never grows). The summary is
-    # written by this agent's own model with ADK's default prompt. Needs our
-    # runtime build (images/kagent-adk, kagent-pr2791.patch); stock 0.10.6
-    # ignores this block, and the Agent's UnsupportedFeatures condition still
-    # says so - with our image that message is out of date.
+    # written by qwen with thinking off (modelconfig-qwen-summarizer.yaml)
+    # and ADK's default prompt. Needs our runtime build (images/kagent-adk,
+    # kagent-pr2791.patch); stock 0.10.6 ignores this block, and the Agent's
+    # UnsupportedFeatures condition still says so - with our image that
+    # message is out of date.
     #
-    # Post-invocation only: it runs when a turn ends, so it cannot rescue one
-    # long turn. KAGENT_MAX_TOOL_RESULT_CHARS (deployment.env) covers that.
+    # It runs before each model call inside a turn, not only when a turn
+    # ends (2026-12-15: a summarizer call after every tool round trip), so a
+    # failing summarizer costs every step. KAGENT_MAX_TOOL_RESULT_CHARS
+    # (deployment.env) still bounds any single tool result.
     # 70000 leaves ~60k of headroom for the next turn on top of the ~31k
     # fixed cost (tool schemas + prompts); 24 events is about a dozen tool
     # round trips kept verbatim.
@@ -76,6 +79,11 @@ spec:
         # overlap_size=2). It can't be set to off, so set it out of reach;
         # tail retention above is the only strategy wanted here.
         compactionInterval: 100000
+        # Own ModelConfig so the summary is written without thinking, and so
+        # our runtime builds the summarizer with KAGENT_SUMMARIZER_TIMEOUT_SECONDS
+        # (deployment.env) instead of ADK's fixed 60s default.
+        summarizer:
+          modelConfig: qwen-summarizer
     # Three sources. `builtin` is the chart's own ConfigMap and carries the
     # Kubernetes methodology prompts k8s-agent used to include; `prompts` is
     # ours (homelab-agent-prompt.yaml) and carries the homelab topology and the GitHub
@@ -549,6 +557,13 @@ spec:
       # warns the model about that.
       - name: KAGENT_BASH_TIMEOUT_SECONDS
         value: "0"
+      # Bound on one compaction summary (kagent-summarizer-timeout.patch;
+      # stock is a fixed 60s). After a model call evicts it from Ollama's
+      # one cache slot, re-reading a ~50k summarizer prompt alone takes
+      # ~60s, then ~1-2k tokens of summary at ~50 tok/s. On 60s every
+      # summary timed out and session 6646d562 grew to 127k of 131k.
+      - name: KAGENT_SUMMARIZER_TIMEOUT_SECONDS
+        value: "300"
       # /opt/srt-shim first so kagent's `srt` resolves to the passthrough in
       # bash-shim.yaml. The rest is the image's own PATH.
       - name: PATH
