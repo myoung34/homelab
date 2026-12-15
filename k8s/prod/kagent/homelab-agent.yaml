@@ -122,7 +122,7 @@ spec:
          No "ok" means the download or extract failed: delete repo/ and
          download again. Never work from a partial tree.
          Stay in that scratch directory and use relative paths:
-         read_file/write_file/edit_file reach nothing outside it. Never
+         read_file/edit_file refuse anything outside it. Never
          tell Mark you "can't access the files".
       2. Never merge a pull request, and never say you are about to. ArgoCD
          deploys whatever lands on main, so a merge is a deploy and it is
@@ -290,15 +290,15 @@ spec:
 
         curl -fsSL -o talosctl-<version> \
           https://github.com/siderolabs/talos/releases/download/<version>/talosctl-linux-amd64
-        chmod +x talosctl-<version>
+      chmod +x talosctl-<version>
 
       To run terraform/talos/validate.sh, fetch terraform first and put it
       on PATH:
 
         curl -fsSL -o tf.zip \
           https://releases.hashicorp.com/terraform/<version>/terraform_<version>_linux_amd64.zip
-        rm -f terraform && unzip tf.zip terraform && ./terraform version
-        PATH=$PWD:$PATH
+      rm -f terraform && unzip tf.zip terraform && ./terraform version
+      PATH=$PWD:$PATH
 
       Take <version> from terraform/talos/.terraform-version. If
       `terraform version` doesn't print that version, the unzip failed:
@@ -391,7 +391,7 @@ spec:
     # (google-adk treats an empty tool_filter as "allow all"): 143 tools,
     # ~82k tokens of schemas on every request. With the prompts that left
     # qwen4's 128k context almost no room, so sessions hit the limit within a
-    # few turns and Ollama truncated the prompt every turn (each truncation
+    # few turns and every reply after the limit failed. (The fix that matters
     # is a full ~130s re-read). Trimmed 2026-10-13 to 56 tools / ~23k tokens.
     #
     # Dropped entirely: Zapier_* (17 tools, ~10k tokens), GoogleCalendar_*
@@ -564,11 +564,12 @@ spec:
         value: "0"
       # Bound on one compaction summary (kagent-summarizer-timeout.patch;
       # stock is a fixed 60s). After a model call evicts it from Ollama's
-      # one cache slot, re-reading a ~50k summarizer prompt alone takes
-      # ~347s at Qwen4's 144 tok/s, then ~1-2k tokens of summary at ~59
-      # tok/s. 600s covers the worst case with ~50% headroom; 300s was
-      # sized for qwen3.8's 965 tok/s read and every summary timed out
-      # (session 6646d562 grew to 127k of 131k).
+      # one cache slot, re-reading a 2.5-6.5k-token summarizer prompt
+      # (measured 2026-12-15) takes ~20-45s at Qwen4's 144 tok/s, then
+      # ~1-2k tokens of summary at ~59 tok/s is ~10-20s. 600s leaves
+      # comfortable headroom over that worst case; 300s was sized for
+      # qwen3.8's 965 tok/s read and every summary timed out (session
+      # 6646d562 grew to 127k of 131k).
       - name: KAGENT_SUMMARIZER_TIMEOUT_SECONDS
         value: "600"
       # /opt/srt-shim first so kagent's `srt` resolves to the passthrough in
