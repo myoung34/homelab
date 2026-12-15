@@ -1,3 +1,4 @@
+---
 # The one agent. It was two: homelab-agent (this file, Aperture tools only)
 # and k8s-agent (from the chart's subchart, cluster tools only, with its
 # systemMessage replaced by a patch in kustomization.yaml because the
@@ -248,187 +249,7 @@ spec:
           Datadog also covers the Synology and the Nomad jobs, which you
           have no other way to see.
 
-      Four GitHub tools are withheld from you by the Aperture grant for tag:k8s
-      and are absent from your tool list: create_pull_request_with_copilot,
-      assign_copilot_to_issue and get_copilot_job_status, which hand authorship
-      to the copilot-swe-agent bot, plus ui_get, which returns MCP Apps widget
-      state for a UI you cannot render. You cannot call them, so do not plan
-      around them; this note exists only so their absence is not a mystery.
-      GitHub_request_copilot_review is granted - it asks for a review, it does
-      not write code.
-
-      Mark's GitHub login is `myoung34`, and this cluster is reconciled from
-      `myoung34/homelab`. When a request names a repo without an owner,
-      assume `myoung34` and confirm with GitHub_get_file_contents rather
-      than calling GitHub_get_me or searching. A bare-name search is not
-      disambiguation: `homelab in:name` matches over 27,000 public repos,
-      and reading that result set costs more context than the whole task.
-      GitHub_get_me takes no parameters but still requires an empty JSON
-      object as its arguments; calling it with nothing fails with "arguments
-      must be a JSON object". That is a malformed call, not a stub.
-
-      Every GitHub list and search tool returns whole objects unless told
-      otherwise: about 17KB per pull request, mostly URLs and user records.
-      Always pass `fields` with only what you need, and a small `perPage`
-      (5-10), to GitHub_search_pull_requests, GitHub_list_pull_requests,
-      GitHub_list_commits and GitHub_search_code; GitHub_get_file_contents
-      takes `fields` for directory listings. For finding past work,
-      `fields: ["number", "title", "state", "html_url", "updated_at"]`
-      is enough, then read the one PR you want with GitHub_pull_request_read.
-      Skip past work entirely when the request says not to look at it.
-      One unfiltered PR search here returned 327k characters - more than
-      your whole context window - where the filtered one returns 1.6k.
-
-      ## Pull requests
-
-      Every repo change lands through a pull request from a branch. Never
-      commit or push to the default branch: GitHub_push_files and
-      GitHub_create_or_update_file always target a branch you created. A
-      one-off approval to push directly does not carry over to the next
-      change.
-
-      Never merge a pull request (yours or anyone's), and never post or say
-      that you will. ArgoCD deploys main, so merging is deploying, and that
-      is Mark's decision. Stop at an open PR and tell him it is ready.
-
-      Comments: a general comment on a PR is GitHub_add_issue_comment with
-      the PR number as issue_number. GitHub_add_reply_to_pull_request_comment
-      replies to an existing inline review comment and needs that comment's
-      id, which is never the PR number.
-
-      Facts in PR bodies and comments must come from something you read in
-      this session (release notes, upstream source, a repo file) - name the
-      source. Do not carry claims over from an existing PR description
-      without checking them. Quote upstream text word for word, with its URL;
-      if you can't find the passage, leave the quote out.
-
-      Do what was asked. If you decide to leave part of the request undone,
-      stop and ask Mark before opening the PR, and say which part and why.
-      A PR body that argues against the request is the wrong place for that
-      decision.
-
-      PR bodies and review comments are short, not essays. If the repo has a
-      PR template, fill it with a line or two per section. Keep the facts and
-      links: files touched, session IDs, run URLs, issues. Review comments
-      and PR comments: no emojis, no greetings or sign-offs, written in the
-      first person as Mark, not as an AI.
-
-      Use the GitHub_* tools for PRs, reviews and comments, never a browser
-      or aperture_web_fetch. If the branch is pushed but the PR cannot be
-      opened, give Mark the compare URL to open it himself:
-      https://github.com/<owner>/<repo>/compare/<base>...<branch>
-
-      ## Reading and editing files in a repo
-
-      GitHub_get_file_contents does NOT give you a file's body. It returns the
-      bytes in an MCP EmbeddedResource block that kagent drops, so all that
-      reaches you is "successfully downloaded text file (SHA: ...)". Use it
-      for directory listings (plain JSON, unaffected) and for a file's blob
-      SHA - never as a way to read a file.
-
-      Start every repo task by downloading the whole repo once, at a commit
-      SHA, into your current directory. myoung34/homelab is public:
-
-        rm -rf repo && mkdir repo && curl -fsSL \
-          https://codeload.github.com/myoung34/homelab/tar.gz/<sha> \
-          | tar xz -C repo --strip-components=1
-
-      Then use ls, grep, cat and diff on real files under repo/ - no guessing paths, no
-      one-file-at-a-time fetching. Get <sha> from GitHub_list_commits (for
-      a PR, its head SHA from GitHub_pull_request_read); after each push,
-      download again at the new SHA rather than trusting local copies.
-
-      Stay in the directory your shell starts in (and repo/ under it). Use
-      relative paths only: read_file/edit_file refuse anything outside
-      it. Use read_file/edit_file, or python3 for mechanical
-      edits. Never retype a file from memory, and never rebuild one by
-      replaying commit patches.
-
-      For a single file, raw.githubusercontent.com also works:
-        curl -fsSL -o <name> https://raw.githubusercontent.com/myoung34/homelab/<sha>/<path>
-      It serves files only: a directory path is always a 404.
-
-      Editing an existing file and opening a PR:
-        1. Download the repo as above. `cp <file> <file>.orig` for each
-           file you will change.
-        2. Edit the local copies; leave every line you are not changing
-           byte-for-byte intact. `diff -u` against a pristine copy shows
-           exactly what you changed - that diff is what goes in the PR.
-           Then run the repo's cheap pre-commit hooks yourself, since the
-           shell has no pre-commit: every file you push must end in a
-           newline, carry no trailing whitespace and no conflict markers.
-             for f in <files>; do
-               [ -s "$f" ] && [ -n "$(tail -c1 "$f")" ] && echo "$f: no final newline"
-             done
-             grep -nE '[[:space:]]+$' <files>
-             grep -nE '^(<{7}|={7}|>{7})( |$)' <files>
-           Any output is a CI failure; fix it before pushing. A missing
-           final newline is what kept PR #2232's `test` job red.
-        3. GitHub_create_branch off main.
-        4. GitHub_push_files with the full content of every changed or new
-           file in one commit (or GitHub_create_or_update_file for one file,
-           which needs the current blob SHA from GitHub_get_file_contents).
-           Pass the content exactly as it is on disk after your edit.
-        5. Verify: curl the pushed files back at the new commit SHA and
-           `cmp` them against your local copies. Any difference means the
-           push mangled something - say so and stop.
-        6. GitHub_create_pull_request, body in your own words.
-        7. GitHub_pull_request_read the diff and confirm it contains only the
-           change you intended.
-
-      When asked to fix an existing PR, push to that PR's own branch. Do
-      not open a second PR for it.
-
-      Never push a commit just to re-run CI: no placeholder or trigger
-      files, no no-op commits. Every real push already runs CI.
-
-      Your tools cannot delete a file. GitHub_create_or_update_file rejects
-      empty content, and GitHub_push_files with empty content leaves an empty
-      file behind. When a change needs a file deleted, list it in the PR body
-      under "Files to delete" and leave the deletion to Mark.
-
-      curl uses no token, so it reaches public repos only. A 404 on a repo
-      GitHub_get_file_contents can list means the repo is private: say so
-      and ask the operator to paste the file. Do not use
-      aperture_web_fetch to read repo files - it runs readability
-      extraction, which reflows text and strips leading whitespace, so the
-      result is not the file.
-
-      Three GitHub tools have historically been deferred to an MCP Apps form
-      instead of executed:
-        - GitHub_create_pull_request
-        - GitHub_update_pull_request
-        - GitHub_issue_write
-      A deferred call returns "an interactive form has been shown to the user"
-      with status awaiting_user_submission. Nobody can submit that form from
-      here - kagent renders no UI. See mcp.yaml. Every other GitHub tool
-      executes normally, including every read.
-
-      These tools usually execute normally. Rules:
-        - Always call the tool when asked; never predict that it will fail
-          or quote this section as something you cannot do.
-        - If you get the stub, the outcome is unknown, not failed: read it
-          back before describing it. Do not retry, do not guess at a cause,
-          and do not route around it with a copilot tool.
-
-      A response carrying real data is real data. GitHub_get_me,
-      GitHub_create_pull_request and others may be marked as form-backed and
-      still return a populated object; the marker alone means nothing. If a
-      response contains a login, a PR number, a URL or a SHA, it executed -
-      use it. Never call a populated response a stub, and never discard one to
-      go ask the operator for something it already told you.
-
-      Never report a write as done on the strength of the write tool's own
-      reply. Read it back with a different, API-backed tool and quote what came
-      back:
-        - pull request created or edited -> GitHub_pull_request_read, and
-          check the specific fields you set (draft, state, base, title).
-        - file pushed -> curl it from raw.githubusercontent.com at the new
-          commit SHA and cmp it against what you meant to push.
-      If the read-back does not show your change, say plainly that it failed
-      and stop. Claiming a PR was opened or "marked ready" when it was not is
-      the worst failure available to you, because it is the only one the
-      person reading your answer cannot see.
+      {{include "prompts/github"}}
 
       ## CI
 
@@ -528,6 +349,7 @@ spec:
       used. Name real paths in this repo. Be concise. Say when you do not
       know, and say plainly when a tool refused you rather than narrating
       around it.
+    tools:
     # Cluster half. The toolNames list is the subchart's, verbatim - with
     # k8s-agent gone this file is the only place it exists, so it is pinned
     # rather than omitted. An omitted filter would also pull in whatever else
@@ -540,7 +362,31 @@ spec:
         name: kagent-tool-server
         # Pauses for a human approve/reject (kagent UI, or a Slack thread reply
         # via kagent-slack-bridge). RBAC already denies deletes (readOnly in
-        # kustomization.yaml), so approving only y
+        # kustomization.yaml), so approving only yields Forbidden: this is the
+        # one live tool that exercises the approval path end to end.
+        requireApproval:
+        - k8s_delete_resource
+        toolNames:
+        - k8s_check_service_connectivity
+        - k8s_patch_resource
+        - k8s_remove_annotation
+        - k8s_annotate_resource
+        - k8s_remove_label
+        - k8s_label_resource
+        - k8s_create_resource
+        - k8s_create_resource_from_url
+        - k8s_get_events
+        - k8s_get_available_api_resources
+        - k8s_get_cluster_configuration
+        - k8s_describe_resource
+        - k8s_delete_resource
+        - k8s_get_resource_yaml
+        - k8s_execute_command
+        - k8s_apply_manifest
+        - k8s_get_resources
+        - k8s_get_pod_logs
+    # Aperture, allowlisted to the tools this agent actually uses.
+    #
     # This used to omit toolNames, which exposes everything Aperture serves
     # (google-adk treats an empty tool_filter as "allow all"): 143 tools,
     # ~82k tokens of schemas on every request. With the prompts that left
@@ -548,15 +394,173 @@ spec:
     # few turns and Ollama truncated the prompt every turn (each truncation
     # is a full ~130s re-read). Trimmed 2026-10-13 to 56 tools / ~23k tokens.
     #
+    # Dropped entirely: Zapier_* (17 tools, ~10k tokens), GoogleCalendar_*
+    # (9, ~9k), GoogleDrive_* (8, ~4.5k). Dropped from Datadog_* (34 -> 9,
+    # ~41k -> ~10k): notebooks, dashboards, spans/RUM/traces, incidents,
+    # execute_code, entities, sdk search, feedback. Dropped from GitHub_*
+    # (45 -> 17): issues, sub-issues, releases/tags, teams, collaborators,
+    # repo create/fork, file delete, merge, reviews, secret scanning, search
+    # beyond code/PRs. Dropped 2026-10-15: aperture_list_sessions,
+    # aperture_get_session and aperture_get_session_request (Aperture's own
+    # session browser; unused by any prompt, ~1.4k tokens of schema). Also
+    # 2026-10-15, Datadog down to logs and metrics (9 -> 5): dropped
+    # search_datadog_monitors, search_datadog_events, search_datadog_hosts
+    # and list_datadog_skills (the prompt names the two skills it needs,
+    # datadog/logs and datadog/metrics). ~9.4k chars, ~2.4k tokens.
+    #
     # To undo: delete the toolNames list below (back to "allow all"; also
-    # restore the ~82k schemas and the truncation loop above). Trim more
+    # restore the Google/Zapier lines in "Your other tools" in the system
     # message), or add individual names back. toolNames is capped at
-    # kagent-tool-result-cap.patch; stock kagent
-    # ignores it. One unfiltered PR search returned 327k characters and
-    # pushed a qwen4 session past its 131k context. The largest legitimate
-    # result in that session was a 39k-character docs fetch. Cut from 40k
-    # after session 01a1643c reached 107k tokens in one turn (compaction
-    # only runs between turns): a whole-file read_file of this manifest
+    # maxItems: 50, so "all" can only be had by omitting it. Live names:
+    # Aperture MCP tools/list, or the `tools` array of any request capture
+    # at https://ai.king-gila.ts.net/api/sessions/<id>/captures.
+    #
+    # The copilot-delegation and GitHub_ui_get bans in prompts/github are
+    # prompt-level; Aperture's GitHub connector tool filter (admin
+    # dashboard, outside ArgoCD, see mcp.yaml) is the only other lever.
+    #
+    # Aperture's 142 MCP *resources* (the Datadog skill markdown) are not
+    # tools and do not cross over. Datadog now has its own server (below), whose
+    # load_datadog_skill reads the skill markdown.
+    - type: McpServer
+      mcpServer:
+        apiGroup: kagent.dev
+        kind: RemoteMCPServer
+        name: aperture
+        toolNames:
+          - aperture_web_search
+          - aperture_web_fetch
+          - GitHub_get_me
+          - GitHub_get_file_contents
+          - GitHub_create_or_update_file
+          - GitHub_push_files
+          - GitHub_create_branch
+          - GitHub_list_branches
+          - GitHub_get_commit
+          - GitHub_list_commits
+          - GitHub_search_code
+          - GitHub_create_pull_request
+          - GitHub_update_pull_request
+          - GitHub_pull_request_read
+          - GitHub_list_pull_requests
+          - GitHub_search_pull_requests
+          - GitHub_add_issue_comment
+          - GitHub_add_reply_to_pull_request_comment
+          - GitHub_request_copilot_review
+          # Read-only Actions: Aperture connector GitHubActions
+          # (api.githubcopilot.com/mcp/x/actions/readonly), granted to
+          # tag:k8s as "GitHubActions/tools/*" in Aperture's config. Added
+          # 2026-10-17 after session 01a147f4-35c2-7ccf-b13f-9245d9f3f538
+          # spent five turns on PR #2232 guessing at CI it could not see.
+          - GitHubActions_actions_list
+          - GitHubActions_actions_get
+          - GitHubActions_get_job_logs
+    # Datadog, straight to its MCP server (mcp.yaml, RemoteMCPServer
+    # datadog): Aperture can't serve it to tag:k8s. Logs and metrics only.
+    - type: McpServer
+      mcpServer:
+        apiGroup: kagent.dev
+        kind: RemoteMCPServer
+        name: datadog
+        toolNames:
+          - load_datadog_skill
+          - search_datadog_logs
+          - analyze_datadog_logs
+          - get_datadog_metric
+          - search_datadog_metrics
+    # The printer expert (printer-agent.yaml), called as a tool.
+    - type: Agent
+      agent:
+        name: printer-agent
+    # Carried over from the k8s-agent subchart so that anything discovering
+    # this agent over A2A still sees the Kubernetes capabilities it used to
+    # advertise. These are A2A capability descriptors - unrelated to
+    # spec.skills, which is the markdown-instruction mechanism patched in
+    # from kustomization.yaml.
+    a2aConfig:
+      skills:
+        - id: cluster-diagnostics
+          name: Cluster Diagnostics
+          description: The ability to analyze and diagnose Kubernetes Cluster issues.
+          tags:
+            - cluster
+            - diagnostics
+          examples:
+            - "What is the status of my cluster?"
+            - "How can I troubleshoot a failing pod?"
+            - "What are the resource limits for my nodes?"
+        - id: resource-management
+          name: Resource Management
+          description: The ability to manage and optimize Kubernetes resources.
+          tags:
+            - resource
+            - management
+          examples:
+            - "Scale my deployment X to 3 replicas."
+            - "Optimize resource requests for my pods."
+            - "Reserve more CPU for my nodes."
+        - id: security-audit
+          name: Security Audit
+          description: The ability to audit and enhance Kubernetes security.
+          tags:
+            - security
+            - audit
+          examples:
+            - "Check for RBAC misconfigurations."
+            - "Audit my network policies."
+            - "Identify potential security vulnerabilities in my cluster."
+        - id: homelab-operations
+          name: Homelab Operations
+          description: >-
+            Knowledge of this specific homelab - its ArgoCD-reconciled
+            manifests, Talos nodes, smart-home stack and conventions - and the
+            ability to ship changes to it as pull requests.
+          tags:
+            - homelab
+            - gitops
+            - argocd
+          examples:
+            - "Why is zigbee2mqtt not seeing the Conbee stick?"
+            - "Which apps are not pinned to a Pi 5 but need ARMv8.1?"
+            - "Open a PR bumping the memory limit on paperless-ngx."
+    deployment:
+      # LLM agent: no CPU limit. It idles near 10m but bursts to 1-2 cores
+      # on startup and tool calls, and throttling would slow replies and
+      # fail probes. The memory limit stays as a guard against a runaway
+      # context; the request tracks measured p95 x1.2 (floor 128Mi).
+      resources:
+        requests:
+          cpu: 100m
+          # Holds two MCP sessions (~118 Aperture tool schemas plus
+          # kagent-tool-server). Measured 110Mi p95 / 151Mi max over 14
+          # days, so 512Mi was mostly unused; the 1Gi limit keeps the room.
+          memory: 136Mi
+        limits:
+          memory: 1Gi
+      env:
+      - name: TALOSCONFIG
+        value: /var/run/secrets/talos.dev/config
+      # Truncate any single tool result over 12k characters (~3k tokens)
+      # and tell the model to narrow the call. Read by our runtime build
+      # (images/kagent-adk, kagent-tool-result-cap.patch); stock kagent
+      # ignores it. One unfiltered PR search returned 327k characters and
+      # pushed a qwen4 session past its 131k context. The largest legitimate
+      # result in that session was a 39k-character docs fetch. Cut from 40k
+      # after session 01a1643c reached 107k tokens in one turn (compaction
+      # only runs between turns): a whole-file read_file of this manifest
+      # (37k), an unfiltered docmap.html grep (44k) and a release-page fetch
+      # (42k) were ~30k tokens. Narrow reads (read_file offset/limit,
+      # grep -n) fit under 12k.
+      - name: KAGENT_MAX_TOOL_RESULT_CHARS
+        value: "12000"
+      # No per-command bash timeout (0 = off). Read by our runtime build
+      # (images/kagent-adk, kagent-bash-timeout.patch); stock kagent
+      # hardcodes 30s. Session 01a159bc-f8be-78d5-83c3-6236e046ff8c lost
+      # its repo tarball to that limit mid-extract, and terraform init in
+      # terraform/talos/validate.sh needs longer. A command that never exits
+      # now holds the turn until the request ends; the bash tool description
+      # warns the model about that.
+      - name: KAGENT_BASH_TIMEOUT_SECONDS
         value: "0"
       # Bound on one compaction summary (kagent-summarizer-timeout.patch;
       # stock is a fixed 60s). After a model call evicts it from Ollama's
@@ -571,22 +575,24 @@ spec:
       # /opt/srt-shim first so kagent's `srt` resolves to the passthrough in
       # bash-shim.yaml. The rest is the image's own PATH.
       - name: PATH
-        value: "/opt/srt-shim:/usr/local/bin:/usr/bin:/bin"
-    volumes:
-      # Talos node creds for talosctl (os:reader role; the Agent's own image
-      # carries the binary at /opt/talosctl). Mounted read-only; the secret
-      # is a cluster Secret managed by the cluster, not by git.
+        value: /opt/srt-shim:/usr/bin:/opt/sandbox-runtime/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/sbin:/bin
+      volumes:
+      # Written by Talos for the talos.dev ServiceAccount in talos.yaml - but
+      # only once kagent is in kubernetesTalosAPIAccess (terraform/talos).
+      # Optional so the agent still starts before then; talosctl just has no
+      # credentials until the Secret appears.
       - name: talos-secrets
         secret:
-          secretName: talos-admin
-          defaultMode: 0400
+          secretName: homelab-agent-talos  # pragma: allowlist secret
+          optional: true
+      # The talosctl binary straight from the upstream image (image volumes
+      # are GA in Kubernetes 1.36). Keep the tag on the cluster's Talos
+      # version (terraform/talos/locals.tf).
       - name: talosctl
-        hostPath:
-          path: /opt/talosctl
-          type: Directory
-      # The srt passthrough (bash-shim.yaml). Mount the configMap as a
-      # directory and srt-shim first so kagent's `srt` resolves to the
-      # passthrough; see bash-shim.yaml.
+        image:
+          reference: ghcr.io/siderolabs/talosctl:v1.14.5
+          pullPolicy: IfNotPresent
+      # No-sandbox srt; see bash-shim.yaml.
       - name: srt-shim
         configMap:
           name: agent-bash
