@@ -81,7 +81,7 @@ helmCharts:
           cpu: 15m
           memory: 40Mi
         limits:
-          cpu: 65m
+          cpu: 100m
           memory: 64Mi
     # 2, not 1: longhorn-manager puts a minAvailable: 1 PDB on each CSI
     # sidecar Deployment, so with 1 replica no drain can evict it and
@@ -109,7 +109,7 @@ helmCharts:
       # OutOfcpu loop:
       #
       #   Node didn't have enough resource: cpu,
-      #   requested: 474m, used: 3703m, capacity: 3950m
+      #   requested: 474, used: 3703, capacity: 3950
       #
       # 8% is 316m, which fits. This is a reservation, not a limit - the
       # instance-managers were not using 12%, it was merely held for them.
