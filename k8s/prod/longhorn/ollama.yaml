@@ -27,9 +27,8 @@ spec:
   dataLocality: best-effort
   frontend: blockdev
   numberOfReplicas: 1
-  # 150Gi: room for the 37GB qwen4:agent (the qwen4:35b-a3b blob it's built
-  # from, shared - create doesn't duplicate weights) and a re-pull.
-  size: "161061273600"
+  # 100Gi: room for the 17GB qwen3.8 plus test pulls and a re-pull.
+  size: "107374182400"
   staleReplicaTimeout: 30
 ---
 apiVersion: longhorn.io/v1beta2

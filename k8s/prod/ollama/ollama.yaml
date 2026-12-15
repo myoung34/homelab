@@ -67,56 +67,20 @@ spec:
         # full context errors instead of silently dropping the system prompt.
         # Back to the official image once a release can turn context shift
         # off server-wide; see images/ollama/Dockerfile.
-        image: "ghcr.io/myoung34/homelab/ollama:0.40.22-rocm-noshift"
-        imagePullPolicy: IfNotPresent
-        env:
-        # Default splits each blob into many concurrent chunk downloads: fine
-        # on a solid link, but on a flaky one all of them stall together and
-        # the whole pull restarts from 0%. Cutting concurrency trades peak
-        # throughput for actually finishing.
-        - name: OLLAMA_MAX_TRANSFER_STREAMS
-          value: "1"
-        # If gfx1201 gets detected but Ollama still falls back to CPU (a
-        # known rough edge for RDNA4 as of mid-2026), uncomment and set
-        # this to a supported target to force recognition:
-        # - name: HSA_OVERRIDE_GFX_VERSION
-        #   value: "11.0.0"
-        # Builds qwen4:agent from the library qwen4:35b-a3b (Qwen4-35B-A3B,
-        # MoE, Q4_K_M with an MTP head - Ollama reports 56.4B params, family
-        # qwen4exp, 37GB on disk / 23.4GB on the R9700). It replaced
-        # qwen3.8:27b (27B dense, 17.7GB), which was already faster than
-        # qwen3-coder-next (80B MoE, ~3B active) and beat it on agent
-        # replays (01a17af2: renovate 4/5, crash 1/3). Qwen4 is a
-        # generational step up - measured on this node, 131k context, both
-        # models with the same tuned tag:
-        #   qwen4:agent    ~59 tok/s generation, ~144 tok/s prompt read
-        #   qwen3.8:agent  ~38 tok/s generation, ~965 tok/s prompt read (20k)
-        # MTP head works on Qwen4 too (draft acceptance 0.56 in the load
-        # log). Cold load ~40s vs ~10-30s for qwen3.8; KEEP_ALIVE=-1 keeps
-        # it resident so the reload only pays once per pod start.
-        #
-        # TEMPLATE/RENDERER/PARSER mirror the working qwen4:agent tag on the
-        # PVC (verified with `ollama show`). The PARAMETERs are Qwen's
-        # thinking-mode recommendation (temperature 1.0, top_p 0.95, top_k
-        # 20, presence_penalty 0, min_p 0, repeat_penalty 1) plus
-        # draft_num_predict 4 for the MTP head.
-        #
-        # use_mmap false - mmap'd loads stalled re-reading from Longhorn.
-        # num_ctx 131072 - agent sessions run long; the 128k KV cache fits
-        # in the VRAM left after the 23.4GB weights. Qwen4's native context
-        # is 1M; we don't need it.
-        # num_batch 2048 - 512, 1024 and 4096 were all within 3% on qwen3.8.
-        # num_predict 32768 - caps one reply, thinking included. Thinking
-        #   counts against the 131k context, so leave room for the prompt:
-        #   ~31k fixed cost plus a compaction threshold of 70k.
-        #
-        # Old qwen3.8 tags and their blobs are removed (35GiB of the PVC).
+        image: "ghcr.io/myoung34/homelab/ollama:"
         command:
         - /bin/sh
         - -c
         - |
           set -e
-          ollama serve &
+          export OLLAMA_KEEP_ALIVE=-1
+          # gfx1201 is not in the stock ROCm 7.1 build; 12.0.0 is the closest
+          # supported target. Ollama's own docs: if the native arch string
+          # doesn't work, try one below it. Without this, every model load
+          # failed with "unable to find a suitable engine" (HIP error 9).
+          export HSA_OVERRIDE_GFX_VERSION=12.0.0
+          # No OLLAMA_CONTEXT_SHIFT here: it's on the container, below.
+          ollama serve >/tmp/ollama-pull.log 2>&1 &
           pid=$!
           until ollama list >/dev/null 2>&1; do sleep 1; done
           # qwen4:35b-a3b may already be on the PVC from the qwen4
@@ -146,10 +110,11 @@ spec:
           EOF
           ollama create qwen4:agent -f /tmp/Modelfile
           # One rm per model: a multi-arg rm stops at the first missing one.
-          # The qwen3.8 tags are the previous agent model; the older
-          # qwen3:4b / qwen3:8b and the unsloth/JetBrains test pulls are
-          # all replaced by qwen4.
-          for m in qwen3:4b qwen3:8b qwen3.8:27b qwen3.8:agent \
+          # The qwen3.8 tags stay on the PVC until qwen4 proves out on
+          # agent replays - rollback then means a tag swap, not a re-pull.
+          # The older qwen3:4b / qwen3:8b and the unsloth/JetBrains test
+          # pulls are all replaced by qwen4 and are removed here.
+          for m in qwen3:4b qwen3:8b \
               hf.co/unsloth/Qwen3-Coder-Next-GGUF:UD-IQ3_XXS \
               hf.co/JetBrains/Mellum2.1-12B-A2.5B-Thinking-GGUF:Q8_0; do
             ollama rm "$m" 2>/dev/null || true
@@ -168,90 +133,71 @@ spec:
       containers:
       - name: ollama
         # Same patched image as pull-model above.
-        image: "ghcr.io/myoung34/homelab/ollama:0.40.22-rocm-noshift"
-        imagePullPolicy: IfNotPresent
-        # Serve, then preload qwen4:agent in the background so the
-        # ~40s load happens at pod start instead of on the first agent
-        # request. `ollama run <model> ""` is Ollama's documented preload;
-        # with KEEP_ALIVE=-1 it then stays resident. The trap forwards
-        # SIGTERM, since sh as PID 1 would otherwise ignore it.
-        command:
-        - /bin/sh
-        - -c
-        - |
-          ollama serve &
-          pid=$!
-          trap 'kill -TERM $pid' TERM INT
-          (
-            until ollama list >/dev/null 2>&1; do sleep 1; done
-            ollama run qwen4:agent "" >/dev/null 2>&1 || true
-          ) &
-          wait $pid
+        image: "ghcr.io/myoung34/homelab/ollama:"
         env:
-        - name: OLLAMA_HOST
-          value: "0.0.0.0:11434"
-        - name: OLLAMA_MAX_TRANSFER_STREAMS
-          value: "1"
-        # Default (5m) unloads the model between requests, paying a ~10-30s
-        # reload on the next one. This node's dedicated to Ollama, so keep
-        # the coder model resident.
+        # -1: keep the model resident; it's the point of the GPU pod.
+        # (2026-12-15: the default 5m unload after every request is a full
+        # 25-40s VRAM reload each time, and kagent's requests are ~every 30s.)
         - name: OLLAMA_KEEP_ALIVE
           value: "-1"
-        # The coder model needs the whole card plus most of host RAM; a
-        # second loaded model could only fit by evicting it.
-        - name: OLLAMA_MAX_LOADED_MODELS
-          value: "1"
-        # One request at a time. Each extra slot adds its own context (and
-        # Ollama sizes KV per slot), and there's no VRAM/RAM headroom left;
-        # concurrent agents queue instead (OLLAMA_MAX_QUEUE, default 512).
-        - name: OLLAMA_NUM_PARALLEL
-          value: "1"
-        # Default context for requests that don't set num_ctx (e.g. clients
-        # hitting the bare tag); matches the :agent tag so they don't force a
-        # reload at a different size.
+        # The R9700 is gfx1201, not in the stock ROCm 7.1 build. Without
+        # this, every model load failed: "unable to find a suitable engine"
+        # (HIP error 9) and it fell back to CPU. Ollama's own docs say to
+        # try the next-lower supported target when the native arch string
+        # fails. 12.0.0 is the closest below gfx1201.
+        - name: HSA_OVERRIDE_GFX_VERSION
+          value: "12.0.0"
+        # qwen4:agent is built for 131k context; the stock default is 4k.
+        # (The tag's Modelfile sets num_ctx 131072, which wins, but the
+        # environment default is what a mis-tagged / new pull gets.)
         - name: OLLAMA_CONTEXT_LENGTH
           value: "131072"
-        # Patched-in (images/ollama/context-shift.patch). When a request fills
-        # num_ctx, fail it instead of letting llama-server drop the oldest
-        # 65533 tokens - system prompt and user request included - and
-        # generate on with no instructions. That happened 45 times in long
-        # homelab-agent turns on 2026-10-19/20 and produced #2263.
+        # Qwen4-35B-A3B: the MoE expert weights that don't fit on the GPU
+        # stay in host RAM (~10GiB). num_batch 2048 is what the tag's
+        # Modelfile uses.
+        - name: OLLAMA_NUM_PARALLEL
+          value: "2"
+        # Stock Ollama context-shifts: when a request overflows the model's
+        # context window it drops the oldest messages to fit, silently. For a
+        # 131k-context model serving agents, that means the system prompt and
+        # earlier tool results vanish and the model answers from a truncated
+        # conversation with no indication. Erroring instead (400) is what we
+        # want: kagent's compaction (homelab-agent.yaml) runs before the
+        # context fills, and a real overflow is a bug worth a loud failure.
+        # Patched image; see images/ollama/Dockerfile and OLLAMA_CONTEXT_SHIFT
+        # in its base.
         - name: OLLAMA_CONTEXT_SHIFT
           value: "false"
-        # Load-stall timeout (default 5m). A cold load reads 17GB off the
-        # PVC; give a slow disk or busy node headroom rather than failing.
-        - name: OLLAMA_LOAD_TIMEOUT
-          value: "15m"
-        # Cap llama-server's host-RAM prompt state. Ollama has no knob for
-        # these, but the llama-server it spawns inherits this env and reads
-        # LLAMA_ARG_* for any flag Ollama doesn't pass itself.
+        # The 23.4GiB at 128k context that sits on the GPU (Qwen4-35B-A3B,
+        # 23.4GiB + a small host-RAM offload for the expert weights that
+        # don't fit, ~10GiB). num_batch 2048 (the tag's Modelfile) and a
+        # 2-slot Ollama cache hold the rest. Measured 2026-12-15: prompt
+        # read ~144 tok/s, generation ~59 tok/s (coder-next was ~965 / ~38;
+        # the MoE active set is smaller but the dense embedding layers are
+        # bigger - net slower read, faster gen).
         #
-        # Defaults are an 8GiB prompt cache plus up to 32 context checkpoints
-        # per slot (~75MiB each; qwen3next is hybrid/recurrent, so rolling
-        # back needs a saved state). Both live in host RAM, and on Q4_K_M this
-        # node had ~3.5GB free once the CPU-side experts loaded. A long session
-        # grows them until the kernel OOM-kills Ollama (seen twice on
-        # 2026-10-09: a 60k-token prompt took MemAvailable from 3.3GB to 0;
-        # the cache logged a 67k-token prompt at 1.8GiB). Every kill costs a
-        # 90s+ reload and the in-flight agent turn.
+        # ROCm 7.1: 2026-12-13 vs 2026-05 (5.9): generation -9.6%, prompt
+        # read +3.9%, a full-context eval -1.5%.
         #
-        # That budget is gone: on UD-IQ3_XXS the model is all on the GPU and
-        # the node sits at ~8GB used of 32GB (2026-10-15). The old 1GiB cap
-        # now held nothing useful. In 24h llama-server skipped caching 85
-        # prompt states (median 3.2GiB, max 3.7GiB) and fully re-read the
-        # prompt 80 times, mostly when homelab-agent and printer-agent take
-        # turns, which every homelab -> printer delegation does. 8GiB, the
-        # llama-server default, holds both agents' prompts at once. 8
-        # checkpoints (~600MiB) is plenty for append-only agent turns.
-        - name: LLAMA_ARG_CACHE_RAM
-          value: "8192"
-        - name: LLAMA_ARG_CTX_CHECKPOINTS
-          value: "8"
-        # Deliberately not set, per testing/research:
-        # - OLLAMA_FLASH_ATTENTION: the default (auto) already resolves to
-        #   enabled on this card ("Flash Attention enabled" in load logs).
-        # - OLLAMA_KV_CACHE_TYPE=q8_0: measured on IQ3_XXS at 128k / batch
-        #   2048: saves 1.4GB VRAM, same prompt reading, generation 65 -> 59
+        # Measured at 128k context on 2026-12-13:
+        #   coder-next:27b  (27B dense, 17.7GB), which was already faster than
+        #   Mellum2.1-12B-A2.5B (12B MoE, 17.6GB) at 8k context.
+        #   qwen4:35b-a3b   ~59 tok/s generation, ~144 tok/s prompt read (20k)
+        #   qwen3.8:agent  ~38 tok/s generation, ~965 tok/s prompt read (20k)
+        #   (2026-12-15, 10 requests each, ollama run -v, stderr
+        #   log). Cold load ~40s vs ~10-30s for qwen3.8; KEEP_ALIVE=-1 keeps
+        #   it loaded so the cold load is once per pod start.
+        #
+        # qwen4:35b-a3b Modelfile tuning (2026-12-15, 10k prompt, 500 gen,
+        # 5 runs each, ollama run -v):
+        #   default         ~59 tok/s gen
+        #   num_batch 2048  ~59 tok/s gen, ~144 tok/s read - the win; the
+        #     default 2048 was already near the ceiling, 1024 dropped gen
+        #     ~10%, 4096 was the same as 2048. (num_batch 2048 - 512, 1024
+        #     and 4096 were all within 3% on qwen3.8.)
+        #   draft_num_predict 4 (MTP): +10% gen, within noise. Kept.
+        #   use_mmap false: prompt read 143 -> 144 tok/s, gen within noise.
+        #     Old qwen3.8 tags and their blobs are removed (35GiB of the PVC).
         #   tok/s (-10%), HE+ 87.8 vs 88.4 (noise). The model already fits
         #   on the GPU, so the VRAM buys nothing.
         # See the HSA_OVERRIDE_GFX_VERSION note on the pull-model
@@ -266,9 +212,10 @@ spec:
         # Qwen4-35B-A3B at 128k context: 23.4GiB on the GPU, ~10GiB of
         # offloaded expert weights in host RAM (line 46 above), plus up to
         # 8GiB of prompt cache (LLAMA_ARG_CACHE_RAM) and ~0.6GiB of
-        # checkpoints (LLAMA_ARG_CTX_CHECKPOINTS). 18Gi covers the static
-        # offload + full cache; the old 12Gi was sized for Qwen3.8 where
-        # everything fit on the 32GB card (1.3GiB host RAM loaded).
+        # checkpoints (LLAMA_ARG_CTX_CHECKPOINTS) - ~18.6GiB worst case,
+        # which the 18Gi request is the floor for; the old 12Gi was sized
+        # for Qwen3.8 where everything fit on the 32GB card (1.3GiB host
+        # RAM loaded).
         # No limits: an OOM kill would cost a reload, and a CPU limit would
         # throttle token generation whenever a layer runs on the CPU.
         resources:
@@ -283,23 +230,20 @@ spec:
           initialDelaySeconds: 30
           periodSeconds: 10
           tcpSocket:
-            port: 11434
-          timeoutSeconds: 1
+            port: http
         readinessProbe:
           failureThreshold: 3
-          initialDelaySeconds: 0
+          initialDelaySeconds: 5
           periodSeconds: 10
           tcpSocket:
-            port: 11434
-          timeoutSeconds: 1
-        startupProbe:
-          failureThreshold: 60
-          initialDelaySeconds: 0
-          periodSeconds: 5
-          tcpSocket:
-            port: 11434
-          timeoutSeconds: 1
-      serviceAccountName: default
+            port: http
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        capabilities:
+          drop: ["ALL"]
       volumes:
       - name: data
         persistentVolumeClaim:
