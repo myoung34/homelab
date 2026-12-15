@@ -28,7 +28,7 @@ helmCharts:
   includeCRDs: true
   namespace: tailscale
   releaseName: tailscale
-  version: 1.106.5
+  version: 1.106.6
   repo: https://pkgs.tailscale.com/helmcharts
   valuesInline:
     apiServerProxyConfig:
