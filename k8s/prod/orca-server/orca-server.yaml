@@ -1,0 +1,100 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: orca-server
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: orca-home
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orca-server
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: orca-server
+  template:
+    metadata:
+      labels:
+        app: orca-server
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: cluster41
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: install-tools
+          image: &runtime node:22-bookworm@sha256:a9d1a8d55c021ed343f07bf360b214da01a663c00e1ea1ab925e64b296611a31
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              curl -fsSL --retry 3 -o /tmp/orca.tar.gz https://github.com/stablyai/orca/releases/download/v1.4.310/orca-server-linux-x64.tar.gz
+              echo '3625836afe41d7b28acff6ef5610261963e7de4613a8aeec3dba2ed6f87668ff  /tmp/orca.tar.gz' | sha256sum -c -
+              tar -xzf /tmp/orca.tar.gz -C /opt/tools --strip-components=1
+              npm install --prefix /opt/tools/codex --no-audit --no-fund @openai/codex@0.174.0
+              /opt/tools/codex/node_modules/.bin/codex --version
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tools
+              mountPath: /opt/tools
+      containers:
+        - name: orca
+          image: *runtime
+          command: ["/opt/tools/bin/orca-ide", "serve"]
+          workingDir: /home/node
+          env:
+            - name: HOME
+              value: /home/node
+            - name: PATH
+              value: /opt/tools/bin:/opt/tools/codex/node_modules/.bin:/usr/local/bin:/usr/bin:/bin
+          args:
+            - --bind
+            - 0.0.0.0
+            - --port
+            - "6768"
+            - --refuse-public
+            - --no-pairing
+          securityContext: *restricted
+          ports:
+            - name: runtime
+              containerPort: 6768
+          readinessProbe:
+            tcpSocket:
+              port: runtime
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          volumeMounts:
+            - name: tools
+              mountPath: /opt/tools
+              readOnly: true
+            - name: home
+              mountPath: /home/node
+      volumes:
+        - name: tools
+          emptyDir: {}
+        - name: home
+          persistentVolumeClaim:
+            claimName: orca-home
