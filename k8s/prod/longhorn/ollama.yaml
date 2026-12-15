@@ -27,7 +27,8 @@ spec:
   dataLocality: best-effort
   frontend: blockdev
   numberOfReplicas: 1
-  # 100Gi: room for the 17GB qwen3.8 plus test pulls and a re-pull.
+  # 100Gi: room for the 37GB qwen4 with the qwen3.8:27b tags kept on the PVC
+  # for a tag-swap rollback, plus a re-pull.
   size: "107374182400"
   staleReplicaTimeout: 30
 ---
