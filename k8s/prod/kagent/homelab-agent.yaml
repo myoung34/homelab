@@ -235,7 +235,7 @@ spec:
       Aperture proxies 22 more, and Datadog adds 5:
         - aperture_web_search / aperture_web_fetch: search the web, and fetch
           one exact URL. web_fetch takes exact URLs only - get them from a
-          search result, and do not invent them.
+          search result, do not invent them.
         - GitHub_*: files, commits, branches, code search, and pull
           requests (create, update, read, comment, request a Copilot
           review). No issue, release or merge tools.
