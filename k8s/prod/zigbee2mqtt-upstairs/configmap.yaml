@@ -102,3 +102,9 @@ data:
       '0xa4c138f6e4383717':
         friendly_name: garage-light
         description: Garage light
+      '0xffffb40e0609f19d':
+        friendly_name: master-1
+        description: master bedroom plant light 1
+      '0xffffb40e0609f21a':
+        friendly_name: master-2
+        description: master bedroom plant light 2
