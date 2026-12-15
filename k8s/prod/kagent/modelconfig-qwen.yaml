@@ -1,4 +1,4 @@
-# Local Qwen3.8-27B on cluster41's R9700 (k8s/prod/ollama), called
+# Local Qwen4-35B-A3B on cluster41's R9700 (k8s/prod/ollama), called
 # straight at the in-cluster Ollama Service. The chart-generated
 # default-model-config (Claude via Aperture) stays as is: the UI wizard hands
 # it out, and switching an agent back is a one-line modelConfig change.
@@ -35,16 +35,15 @@ metadata:
   namespace: kagent
 spec:
   provider: OpenAI
-  model: "qwen3.8:agent"
+  model: "qwen4:agent"
   apiKeySecret: aperture-model-key  # pragma: allowlist secret
   apiKeySecretKey: ANTHROPIC_API_KEY  # pragma: allowlist secret
   openAI:
     baseUrl: "http://ollama.ollama.svc.cluster.local:11434/v1"
     # Caps one reply, thinking included. Matches the tag's num_predict
-    # 32768; at ~38 tok/s that's ~14 min. Agent replies with coder-next
-    # were p50 114, p99 2468 tokens; a thinking model writes more.
+    # 32768; at ~59 tok/s that's ~9 min.
     maxTokens: 32768
     # Fail a stuck request in 20 min instead of kagent's 30m default
     # (go/adk/pkg/models/base.go defaultTimeout). Covers a full 32768-token
-    # reply (~14 min) after reading a full 128k prompt (~3 min at 765 tok/s).
+    # reply (~9 min) after reading a full 128k prompt (~2 min at 144 tok/s).
     timeout: 1200

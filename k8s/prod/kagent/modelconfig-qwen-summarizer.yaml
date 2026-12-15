@@ -1,10 +1,11 @@
 # Writes homelab-agent's context-compaction summaries
 # (homelab-agent.yaml spec.declarative.context.compaction.summarizer).
 # Same model and Ollama endpoint as modelconfig-qwen.yaml, thinking off:
-# Ollama maps reasoning_effort "none" to think=false. With thinking on, qwen
-# spent the whole 60s summarizer timeout reasoning (~3k tokens) and never
-# wrote a summary, so compaction failed every step and the session grew to
-# 127k of the 131k context (2026-12-15, session 6646d562).
+# Ollama maps reasoning_effort "none" to think=false. With thinking on, the
+# previous model (qwen3.8) spent the whole 60s summarizer timeout reasoning
+# (~3k tokens) and never wrote a summary, so compaction failed every step and
+# the session grew to 127k of the 131k context (2026-12-15, session
+# 6646d562). Qwen4 has the same problem - keep thinking off.
 apiVersion: kagent.dev/v1alpha2
 kind: ModelConfig
 metadata:
@@ -12,7 +13,7 @@ metadata:
   namespace: kagent
 spec:
   provider: OpenAI
-  model: "qwen3.8:agent"
+  model: "qwen4:agent"
   apiKeySecret: aperture-model-key  # pragma: allowlist secret
   apiKeySecretKey: ANTHROPIC_API_KEY  # pragma: allowlist secret
   openAI:
