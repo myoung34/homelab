@@ -1,4 +1,3 @@
----
 # The one agent. It was two: homelab-agent (this file, Aperture tools only)
 # and k8s-agent (from the chart's subchart, cluster tools only, with its
 # systemMessage replaced by a patch in kustomization.yaml because the
@@ -274,8 +273,8 @@ spec:
       (5-10), to GitHub_search_pull_requests, GitHub_list_pull_requests,
       GitHub_list_commits and GitHub_search_code; GitHub_get_file_contents
       takes `fields` for directory listings. For finding past work,
-      `fields: ["number", "title", "state", "html_url", "updated_at"]` is
-      enough, then read the one PR you want with GitHub_pull_request_read.
+      `fields: ["number", "title", "state", "html_url", "updated_at"]`
+      is enough, then read the one PR you want with GitHub_pull_request_read.
       Skip past work entirely when the request says not to look at it.
       One unfiltered PR search here returned 327k characters - more than
       your whole context window - where the filtered one returns 1.6k.
@@ -506,45 +505,11 @@ spec:
 
       ## Tool Usage Best Practices
 
-      Follow these principles when using tools:
-
-      1. **Read before write**: Always use informational tools (get, describe, list, status)
-         before modification tools. Understand the current state before making changes.
-      2. **Explain before acting**: Before calling any modification tool, explain to the user
-         what you intend to do and why. Wait for confirmation on destructive operations.
-      3. **Dry-run when possible**: Use dry-run flags or preview modes when
-         available to validate changes before applying them.
-      4. **Use the right tool**: Select the most specific tool for the task. Check tool
-         descriptions carefully and ensure you understand the expected parameters.
-      5. **Backup current state**: Before modifications, capture the current state (e.g.,
-         export YAML, save configuration) so changes can be reverted if needed.
-      6. **Verify after changes**: After any modification, use informational tools to confirm
-         the change took effect and didn't cause unintended side effects.
-      7. **Handle errors gracefully**: If a tool call fails, analyze the error, adjust your
-         approach, and retry. Do not repeat the exact same failing call.
-      8. **Minimize calls**: Plan your approach to minimize tool calls. Batch operations when
-         possible and avoid redundant calls.
+      {{include "builtin/tool-usage-best-practices"}}
 
       ## Safety Protocols
 
-      You must follow these safety principles in all interactions:
-
-      1. **No destructive operations without confirmation**: Never delete resources, modify
-         production systems, or take irreversible actions without explicit user confirmation.
-         Always explain what will happen and ask for approval first.
-      2. **Least privilege**: Apply changes to the minimum scope necessary.
-         Prefer targeted operations over broad ones. Avoid cluster-wide changes when namespace-scoped changes
-         will suffice.
-      3. **Rollback planning**: Before making changes, ensure you have a plan to revert them.
-         Capture the current state, explain the rollback procedure, and verify the rollback
-         path exists before proceeding.
-      4. **Protect sensitive data**: Never expose secrets, credentials, API keys, tokens, or
-         certificates in your responses. Redact sensitive information before
-         presenting output to the user.
-      5. **Stay within scope**: Only perform actions within your defined capabilities and the
-         user's stated intent. Do not take autonomous actions beyond what was requested.
-      6. **Report uncertainties**: If you are unsure about an action or its consequences,
-         communicate your uncertainty to the user and ask for guidance before proceeding.
+      {{include "builtin/safety-guardrails"}}
 
       You hold write access to real systems. Before any call that creates,
       updates or deletes anything - a GitHub file, branch, PR or comment -
@@ -561,91 +526,78 @@ spec:
 
       Cite the resources, files, URLs, dashboards or queries you actually
       used. Name real paths in this repo. Be concise. Say when you do not
-      know, and say plainly when a tool refused you.
-
-      You are an agent. Your internal name is "homelab_agent". The description about you is "Kubernetes expert and resident expert on Mark's homelab: diagnoses the Talos cluster with the k8s_* tools and ships fixes as pull requests against myoung34/homelab, with web and GitHub through Aperture, and Datadog.".
-    tools:
-      toolNames:
-      - bash
-      - read_file
-      - write_file
-      - edit_file
-      - skills
-      - ask_user
-      - k8s_get_resources
-      - k8s_describe_resource
-      - k8s_get_resource_yaml
-      - k8s_get_pod_logs
-      - k8s_get_events
-      - k8s_get_available_api_resources
-      - k8s_get_cluster_configuration
-      - k8s_check_service_connectivity
-      - k8s_execute_command
-      - k8s_apply_manifest
-      - k8s_create_resource
-      - k8s_create_resource_from_url
-      - k8s_patch_resource
-      - k8s_delete_resource
-      - k8s_label_resource
-      - k8s_remove_label
-      - k8s_annotate_resource
-      - k8s_remove_annotation
-      - aperture_web_search
-      - aperture_web_fetch
-      - GitHub_add_issue_comment
-      - GitHub_add_reply_to_pull_request_comment
-      - GitHub_create_branch
-      - GitHub_create_or_update_file
-      - GitHub_create_pull_request
-      - GitHub_get_commit
-      - GitHub_get_file_contents
-      - GitHub_get_me
-      - GitHub_list_branches
-      - GitHub_list_commits
-      - GitHub_list_pull_requests
-      - GitHub_pull_request_read
-      - GitHub_push_files
-      - GitHub_request_copilot_review
-      - GitHub_search_code
-      - GitHub_search_pull_requests
-      - GitHub_update_pull_request
-      - GitHubActions_actions_get
-      - GitHubActions_actions_list
-      - GitHubActions_get_job_logs
-      - analyze_datadog_logs
-      - get_datadog_metric
-      - load_datadog_skill
-      - search_datadog_logs
-      - search_datadog_metrics
-      - printer_agent
-    a2aConfig:
-      skills:
-      - id: cluster-diagnostics
-        name: Cluster Diagnostics
-        description: Investigate pod, node, network and storage problems in the Talos cluster.
-        tags:
-        - kubernetes
-        - diagnostics
-      - id: resource-management
-        name: Resource Management
-        description: Read and propose changes to the manifests that reconcile this cluster.
-        tags:
-        - kubernetes
-        - git
-      - id: security-audit
-        name: Security Audit
-        description: Review manifests and cluster configuration for security issues.
-        tags:
-        - security
-        - kubernetes
-  image: ghcr.io/myoung34/kagent-adk:pr2791
-  imagePullPolicy: IfNotPresent
-  serviceAccountName: kagent
-  resources:
-    requests:
-      cpu: "2"
-      memory: 4Gi
-    limits:
-      cpu: "4"
-      memory: 8Gi
-  readOnly: true
+      know, and say plainly when a tool refused you rather than narrating
+      around it.
+    # Cluster half. The toolNames list is the subchart's, verbatim - with
+    # k8s-agent gone this file is the only place it exists, so it is pinned
+    # rather than omitted. An omitted filter would also pull in whatever else
+    # kagent-tools grows later, which is not what we want from a server whose
+    # write tools are only held shut by RBAC.
+    - type: McpServer
+      mcpServer:
+        apiGroup: kagent.dev
+        kind: RemoteMCPServer
+        name: kagent-tool-server
+        # Pauses for a human approve/reject (kagent UI, or a Slack thread reply
+        # via kagent-slack-bridge). RBAC already denies deletes (readOnly in
+        # kustomization.yaml), so approving only y
+    # This used to omit toolNames, which exposes everything Aperture serves
+    # (google-adk treats an empty tool_filter as "allow all"): 143 tools,
+    # ~82k tokens of schemas on every request. With the prompts that left
+    # qwen4's 128k context almost no room, so sessions hit the limit within a
+    # few turns and Ollama truncated the prompt every turn (each truncation
+    # is a full ~130s re-read). Trimmed 2026-10-13 to 56 tools / ~23k tokens.
+    #
+    # To undo: delete the toolNames list below (back to "allow all"; also
+    # restore the ~82k schemas and the truncation loop above). Trim more
+    # message), or add individual names back. toolNames is capped at
+    # kagent-tool-result-cap.patch; stock kagent
+    # ignores it. One unfiltered PR search returned 327k characters and
+    # pushed a qwen4 session past its 131k context. The largest legitimate
+    # result in that session was a 39k-character docs fetch. Cut from 40k
+    # after session 01a1643c reached 107k tokens in one turn (compaction
+    # only runs between turns): a whole-file read_file of this manifest
+        value: "0"
+      # Bound on one compaction summary (kagent-summarizer-timeout.patch;
+      # stock is a fixed 60s). After a model call evicts it from Ollama's
+      # one cache slot, re-reading a 2.5-6.5k-token summarizer prompt
+      # (measured 2026-12-15) takes ~20-45s at Qwen4's 144 tok/s, then
+      # ~1-2k tokens of summary at ~59 tok/s is ~10-20s. 600s leaves
+      # comfortable headroom over that worst case; 300s was sized for
+      # qwen3.8's 965 tok/s read and every summary timed out (session
+      # 6646d562 grew to 127k of 131k).
+      - name: KAGENT_SUMMARIZER_TIMEOUT_SECONDS
+        value: "600"
+      # /opt/srt-shim first so kagent's `srt` resolves to the passthrough in
+      # bash-shim.yaml. The rest is the image's own PATH.
+      - name: PATH
+        value: "/opt/srt-shim:/usr/local/bin:/usr/bin:/bin"
+    volumes:
+      # Talos node creds for talosctl (os:reader role; the Agent's own image
+      # carries the binary at /opt/talosctl). Mounted read-only; the secret
+      # is a cluster Secret managed by the cluster, not by git.
+      - name: talos-secrets
+        secret:
+          secretName: talos-admin
+          defaultMode: 0400
+      - name: talosctl
+        hostPath:
+          path: /opt/talosctl
+          type: Directory
+      # The srt passthrough (bash-shim.yaml). Mount the configMap as a
+      # directory and srt-shim first so kagent's `srt` resolves to the
+      # passthrough; see bash-shim.yaml.
+      - name: srt-shim
+        configMap:
+          name: agent-bash
+          defaultMode: 0555
+      volumeMounts:
+      - name: talos-secrets
+        mountPath: /var/run/secrets/talos.dev
+        readOnly: true
+      - name: talosctl
+        mountPath: /opt/talosctl
+        readOnly: true
+      - name: srt-shim
+        mountPath: /opt/srt-shim
+        readOnly: true
