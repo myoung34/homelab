@@ -132,6 +132,16 @@
   ],
   "customManagers": [
     {
+      "description": "Update the Orca server release and its Linux x64 archive checksum together",
+      "customType": "regex",
+      "managerFilePatterns": ["k8s/prod/orca-server/orca-server.yaml"],
+      "matchStrings": [
+        "stablyai/orca/releases/download/(?<currentValue>v[^/]+)/orca-server-linux-x64\\.tar\\.gz\\s+echo '(?<currentDigest>[a-f0-9]{64}) "
+      ],
+      "depNameTemplate": "stablyai/orca",
+      "datasourceTemplate": "github-release-attachments"
+    },
+    {
       "description": "Ollama version the patched qwen image (images/ollama) is built from",
       "customType": "regex",
       "managerFilePatterns": [
