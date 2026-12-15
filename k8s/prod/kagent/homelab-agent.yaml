@@ -66,13 +66,18 @@ spec:
     # ends (2026-12-15: a summarizer call after every tool round trip), so a
     # failing summarizer costs every step. KAGENT_MAX_TOOL_RESULT_CHARS
     # (deployment.env) still bounds any single tool result.
-    # 70000 leaves ~60k of headroom for the next turn on top of the ~31k
-    # fixed cost (tool schemas + prompts); 24 events is about a dozen tool
-    # round trips kept verbatim.
+    #
+    # Every compaction costs a full re-read of the prompt (qwen's SWA cache
+    # can't reuse a changed prefix: ~50s at 45k, ~2.5 min at 65k), so the
+    # prompt left after one has to sit well under tokenThreshold. It is the
+    # ~31k fixed cost (tool schemas + prompts) + the summary + the retained
+    # events at ~1.25k tokens each. 24 events left 62-66k, so compaction
+    # re-fired every 1-4 steps (13 in 2h on 2026-12-15, session 79517d2e).
+    # 10 events (~5 tool round trips verbatim) leaves ~45k, ~25k of room.
     context:
       compaction:
         tokenThreshold: 70000
-        eventRetentionSize: 24
+        eventRetentionSize: 10
         # The CRD defaults compactionInterval to 5 (minimum 1), which also
         # turns on ADK's sliding window: a qwen-written summary every 5 user
         # turns whatever their size (agent logged compaction_interval=5,
