@@ -15,6 +15,7 @@ resources:
   - backuptargets.yaml
   - recurringjobs.yaml
   - storageclass-1r.yaml
+  - storageclass-static.yaml
   - zigbee2mqtt.yaml
   - zigbee2mqtt-upstairs.yaml
   - zwave-js-ui.yaml
@@ -80,7 +81,7 @@ helmCharts:
           cpu: 15m
           memory: 40Mi
         limits:
-          cpu: 100m
+          cpu: 64Mi
           memory: 64Mi
     # 2, not 1: longhorn-manager puts a minAvailable: 1 PDB on each CSI
     # sidecar Deployment, so with 1 replica no drain can evict it and
