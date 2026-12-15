@@ -263,16 +263,18 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /root/.ollama
-        # The model is all on the GPU: 1.3GiB measured loaded, plus up to
-        # 8GiB of prompt cache and ~0.6GiB of checkpoints (LLAMA_ARG_* above).
-        # The request covers that so the scheduler doesn't pack the node;
-        # measured 11.6Gi max over 14 days, so 12Gi.
+        # Qwen4-35B-A3B at 128k context: 23.4GiB on the GPU, ~10GiB of
+        # offloaded expert weights in host RAM (line 46 above), plus up to
+        # 8GiB of prompt cache (LLAMA_ARG_CACHE_RAM) and ~0.6GiB of
+        # checkpoints (LLAMA_ARG_CTX_CHECKPOINTS). 18Gi covers the static
+        # offload + full cache; the old 12Gi was sized for Qwen3.8 where
+        # everything fit on the 32GB card (1.3GiB host RAM loaded).
         # No limits: an OOM kill would cost a reload, and a CPU limit would
         # throttle token generation whenever a layer runs on the CPU.
         resources:
           requests:
             cpu: 1000m
-            memory: 12Gi
+            memory: 18Gi
             amd.com/gpu: 1
           limits:
             amd.com/gpu: 1

@@ -235,7 +235,7 @@ spec:
       Aperture proxies 22 more, and Datadog adds 5:
         - aperture_web_search / aperture_web_fetch: search the web, and fetch
           one exact URL. web_fetch takes exact URLs only - get them from a
-          search result, do not invent them.
+          search result, and do not invent them.
         - GitHub_*: files, commits, branches, code search, and pull
           requests (create, update, read, comment, request a Copilot
           review). No issue, release or merge tools.
@@ -565,10 +565,12 @@ spec:
       # Bound on one compaction summary (kagent-summarizer-timeout.patch;
       # stock is a fixed 60s). After a model call evicts it from Ollama's
       # one cache slot, re-reading a ~50k summarizer prompt alone takes
-      # ~60s, then ~1-2k tokens of summary at ~50 tok/s. On 60s every
-      # summary timed out and session 6646d562 grew to 127k of 131k.
+      # ~347s at Qwen4's 144 tok/s, then ~1-2k tokens of summary at ~59
+      # tok/s. 600s covers the worst case with ~50% headroom; 300s was
+      # sized for qwen3.8's 965 tok/s read and every summary timed out
+      # (session 6646d562 grew to 127k of 131k).
       - name: KAGENT_SUMMARIZER_TIMEOUT_SECONDS
-        value: "300"
+        value: "600"
       # /opt/srt-shim first so kagent's `srt` resolves to the passthrough in
       # bash-shim.yaml. The rest is the image's own PATH.
       - name: PATH

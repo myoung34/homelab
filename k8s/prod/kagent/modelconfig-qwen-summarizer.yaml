@@ -28,6 +28,7 @@ spec:
     # A summary, not a reply: ADK seeds each one with the previous summary,
     # so it stays small.
     maxTokens: 4096
-    # Above KAGENT_SUMMARIZER_TIMEOUT_SECONDS (homelab-agent.yaml), which is
-    # the bound that matters.
+    # Matches KAGENT_SUMMARIZER_TIMEOUT_SECONDS (homelab-agent.yaml:600),
+    # which is the hard bound. The HTTP timeout must be at least as large
+    # or the client gives up before the server does.
     timeout: 600
