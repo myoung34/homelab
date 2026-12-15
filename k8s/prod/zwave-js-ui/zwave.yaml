@@ -53,7 +53,7 @@ spec:
         - name: zwave-js-ui
           securityContext:
             {}
-          image: "zwavejs/zwave-js-ui:11.27.3"
+          image: "zwavejs/zwave-js-ui:11.28.0"
           imagePullPolicy: IfNotPresent
           ports:
             - name: http-ui
