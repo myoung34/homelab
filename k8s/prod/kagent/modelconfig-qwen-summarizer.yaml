@@ -18,6 +18,12 @@ spec:
   openAI:
     baseUrl: "http://ollama.ollama.svc.cluster.local:11434/v1"
     reasoningEffort: none
+    # Qwen3.8 card, non-thinking mode: temperature 0.7, top_p 0.8,
+    # presence_penalty 1.5 (top_k 20 comes from the model). Without these
+    # the :agent tag's thinking-mode sampling (1.0 / 0.95) applies.
+    temperature: "0.7"
+    topP: "0.8"
+    presencePenalty: "1.5"
     # A summary, not a reply: ADK seeds each one with the previous summary,
     # so it stays small.
     maxTokens: 4096
