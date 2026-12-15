@@ -118,6 +118,10 @@
           - switch.kitchen_outside_sconce
           - switch.master_bedroom_outside_sconce
           - switch.garage_light
+          # Fallback: if a dark sensor is down at dusk the "Off When Dark"
+          # trigger is skipped, so make sure these go off at midnight.
+          - switch.master_1
+          - switch.master_2
 # Turn on the night lights once it's dark at both the front door and the upstairs deck
 - alias: Night Lights On When Dark
   id: night_lights_on_when_dark
