@@ -72,6 +72,14 @@
 # tree; terraform init in terraform/talos/validate.sh does not fit in 30s
 # either.
 #
+# kagent-summarizer-timeout.patch (ours, not upstream) reads
+# KAGENT_SUMMARIZER_TIMEOUT_SECONDS for the compaction summarizer kagent
+# builds (a dedicated summarizer model or a custom prompt): unset keeps
+# pr2791's 60s, 0 turns the bound off. ADK's own default summarizer keeps
+# its fixed 60s, so an agent that needs longer names a summarizer model.
+# homelab-agent's qwen summaries timed out at 60s on every step on
+# 2026-12-15 (session 6646d562), and the session grew to 127k tokens.
+#
 # adk-go-reconfirm-on-resume.patch is the core of google/adk-go#2238 (open,
 # for #2233) cut down to v2.3.0, the adk-go kagent 0.10.6 pins; #2238
 # itself targets main and does not apply. When a tool resumed after a
@@ -108,7 +116,7 @@
 ARG KAGENT_VERSION=0.10.7
 # Tag suffix: <KAGENT_VERSION>-<PATCHES>. Change it whenever the patch set
 # changes, or nodes with the old tag cached (IfNotPresent) keep running it.
-ARG PATCHES=a2a414v0-cap-compact-orphan-reinit-bashto-reconfirm-ocr
+ARG PATCHES=a2a414v0-cap-compact-orphan-reinit-bashto-reconfirm-ocr-sumto
 ARG A2A_VERSION=2.5.0
 ARG A2A_V0_VERSION=0.3.15
 ARG ADK_VERSION=2.3.0
@@ -128,7 +136,8 @@ RUN git clone -q --depth 1 --branch v${A2A_VERSION} https://github.com/a2aprojec
  && git clone -q --depth 1 --branch v${KAGENT_VERSION} https://github.com/kagent-dev/kagent.git kagent
 COPY a2a-go-pr414.patch a2a-go-v0-stalled-subscriber.patch adk-go-reconfirm-on-resume.patch \
      kagent-pr2791.patch kagent-tool-result-cap.patch kagent-fail-inflight-on-shutdown.patch \
-     kagent-skills-init-reentrant.patch kagent-bash-timeout.patch ./
+     kagent-skills-init-reentrant.patch kagent-bash-timeout.patch \
+     kagent-summarizer-timeout.patch ./
 COPY wedge_test.go a2a/a2asrv/eventqueue/homelab_wedge_test.go
 COPY wedge_v0_test.go a2a-v0/a2asrv/eventqueue/homelab_wedge_test.go
 COPY reconfirm_test.go adk/internal/llminternal/homelab_reconfirm_test.go
@@ -139,7 +148,8 @@ RUN git -C a2a apply ../a2a-go-pr414.patch \
  && git -C kagent apply ../kagent-tool-result-cap.patch \
  && git -C kagent apply ../kagent-fail-inflight-on-shutdown.patch \
  && git -C kagent apply ../kagent-skills-init-reentrant.patch \
- && git -C kagent apply ../kagent-bash-timeout.patch
+ && git -C kagent apply ../kagent-bash-timeout.patch \
+ && git -C kagent apply ../kagent-summarizer-timeout.patch
 # The patched packages' own tests plus the homelab repros (wedge_test.go,
 # wedge_v0_test.go, reconfirm_test.go), which fail on stock a2a-go/adk-go.
 # Native arch: this stage runs on BUILDPLATFORM.

@@ -1,0 +1,86 @@
+diff --git a/go/adk/pkg/agent/compaction.go b/go/adk/pkg/agent/compaction.go
+index ce6598d..30b7a6f 100644
+--- a/go/adk/pkg/agent/compaction.go
++++ b/go/adk/pkg/agent/compaction.go
+@@ -3,6 +3,9 @@ package agent
+ import (
+ 	"context"
+ 	"fmt"
++	"os"
++	"strconv"
++	"strings"
+ 	"time"
+
+ 	"github.com/go-logr/logr"
+@@ -10,11 +13,23 @@ import (
+ 	"google.golang.org/adk/v2/session/compaction"
+ )
+
+-// summarizerTimeout bounds one summarization call. Compaction runs inside the
+-// run loop, the post-invocation pass from a defer, so a summarizer that never
+-// answers would hold the turn open with nothing to show for it. The ADK runner
+-// applies the same bound to the summarizer it installs when none is given.
+-const summarizerTimeout = 60 * time.Second
++// summarizerTimeoutEnv overrides the bound on one summarization call, in
++// seconds. Unset, invalid or negative keeps the stock 60s; 0 turns the bound
++// off. Compaction runs inside the run loop, the post-invocation pass from a
++// defer, so a summarizer that never answers would hold the turn open with
++// nothing to show for it. The ADK runner applies the stock bound to the
++// summarizer it installs when none is given; this one covers the summarizer
++// built here (a dedicated summarizer model or a custom prompt template).
++const summarizerTimeoutEnv = "KAGENT_SUMMARIZER_TIMEOUT_SECONDS"
++
++// summarizerTimeout returns the bound on one summarization call; 0 means none.
++func summarizerTimeout() time.Duration {
++	n, err := strconv.Atoi(strings.TrimSpace(os.Getenv(summarizerTimeoutEnv)))
++	if err != nil || n < 0 {
++		return 60 * time.Second
++	}
++	return time.Duration(n) * time.Second
++}
+
+ // toolNameInstruction is appended to a custom summarizer prompt so a summary
+ // keeps the registered, namespace-prefixed tool and agent names the model has
+@@ -124,7 +139,7 @@ func compactionSummarizer(ctx context.Context, settings *adk.AgentCompressionCon
+ 		Model:                 llm,
+ 		PromptTemplate:        summarizerPromptTemplate(settings.PromptTemplate),
+ 		GenerateContentConfig: generateContentConfig(modelConfig),
+-		Timeout:               summarizerTimeout,
++		Timeout:               summarizerTimeout(),
+ 	})
+ 	if err != nil {
+ 		return nil, fmt.Errorf("invalid context compaction summarizer: %w", err)
+diff --git a/go/adk/pkg/agent/summarizer_timeout_test.go b/go/adk/pkg/agent/summarizer_timeout_test.go
+new file mode 100644
+index 0000000..840f9ac
+--- /dev/null
++++ b/go/adk/pkg/agent/summarizer_timeout_test.go
+@@ -0,0 +1,28 @@
++package agent
++
++import (
++	"testing"
++	"time"
++)
++
++func TestSummarizerTimeout(t *testing.T) {
++	tests := []struct {
++		name string
++		env  string
++		want time.Duration
++	}{
++		{"unset keeps stock 60s", "", 60 * time.Second},
++		{"positive overrides", "300", 300 * time.Second},
++		{"zero disables", "0", 0},
++		{"invalid keeps stock 60s", "soon", 60 * time.Second},
++		{"negative keeps stock 60s", "-5", 60 * time.Second},
++	}
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			t.Setenv(summarizerTimeoutEnv, tt.env)
++			if got := summarizerTimeout(); got != tt.want {
++				t.Errorf("summarizerTimeout() with %s=%q = %v, want %v", summarizerTimeoutEnv, tt.env, got, tt.want)
++			}
++		})
++	}
++}

@@ -9,6 +9,7 @@ resources:
   - agent-memory.yaml
   - mcp.yaml
   - modelconfig-qwen.yaml
+  - modelconfig-qwen-summarizer.yaml
   - modelconfig-lfm.yaml
   - homelab-agent-prompt.yaml
   - homelab-agent.yaml
@@ -258,14 +259,14 @@ helmCharts:
       # a2a-go#414 and its v0.3.15 equivalent (the server runs on v0), which
       # stop one stalled chat stream from wedging every task in the pod (see
       # images/kagent-adk/Dockerfile). renovate.json holds the kagent charts
-      # at 0.10.6 to match. The controller
+      # at 0.10.6; the agent runtime is 0.10.7 (KAGENT_VERSION). The controller
       # appends -full for agents with spec.skills, so the image workflow
       # pushes both <tag> and <tag>-full. Delete this block, and
       # images/kagent-adk, once a kagent release ships the fix.
       goAgentImage:
         registry: ghcr.io
         repository: myoung34/homelab/golang-adk
-        tag: 0.10.6-a2a414v0-cap-compact-orphan-reinit-bashto-reconfirm-ocr
+        tag: 0.10.7-a2a414v0-cap-compact-orphan-reinit-bashto-reconfirm-ocr-sumto
       # Same image build, target skills-init: stock skills-init with a clone
       # that replaces what a failed earlier attempt left on the emptyDir,
       # instead of crashlooping on "already exists" (kagent#2646). Delete
@@ -273,7 +274,7 @@ helmCharts:
       skillsInitImage:
         registry: ghcr.io
         repository: myoung34/homelab/skills-init
-        tag: 0.10.6-a2a414v0-cap-compact-orphan-reinit-bashto-reconfirm-ocr
+        tag: 0.10.7-a2a414v0-cap-compact-orphan-reinit-bashto-reconfirm-ocr-sumto
     ui:
       # nginx logs every kube-probe GET /health, and supervisord wraps each
       # in a "DEBG 'nginx' stdout output:" header line: ~14k lines/day.
