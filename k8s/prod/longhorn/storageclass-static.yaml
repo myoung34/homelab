@@ -1,0 +1,18 @@
+# Longhorn StorageClass for the hand-named volumes in this directory (e.g.
+# ollama-data, bound via the static PVs in k8s/prod/ollama/pv.yaml).
+# Matches the object already live in the cluster (created out-of-band);
+# declaring it here keeps the setting from drifting.
+#
+# allowVolumeExpansion is what lets the CSI resizer grow the filesystem
+# when the PV/PVC request is raised - without it the PVC bump would apply
+# but the mounted volume would stay at the old size.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-static
+provisioner: driver.longhorn.io
+allowVolumeExpansion: true
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+parameters:
+  staleReplicaTimeout: "30"

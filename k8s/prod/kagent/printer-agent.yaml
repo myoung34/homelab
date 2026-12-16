@@ -30,7 +30,7 @@ spec:
     queries Moonraker directly, reads klippy/moonraker logs in Datadog and the
     printer configs, and diagnoses from evidence.
   declarative:
-    # Local Qwen3.8-27B (modelconfig-qwen.yaml).
+    # Local Qwen4-35B-A3B (modelconfig-qwen.yaml).
     modelConfig: qwen
     stream: true
     promptTemplate:
@@ -129,7 +129,7 @@ spec:
         value: /opt/srt-shim:/usr/bin:/opt/sandbox-runtime/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/sbin:/bin
       # Truncate any single tool result over 40k characters (~10k tokens),
       # same as homelab-agent (see the comment there). This agent also runs
-      # on qwen's 131k context, and pod logs (k8s_get_pod_logs on the
+      # on qwen4's 131k context, and pod logs (k8s_get_pod_logs on the
       # Klipper pods), Datadog log searches, web fetches and GitHub listings
       # can each return far more than that.
       - name: KAGENT_MAX_TOOL_RESULT_CHARS

@@ -15,6 +15,7 @@ resources:
   - backuptargets.yaml
   - recurringjobs.yaml
   - storageclass-1r.yaml
+  - storageclass-static.yaml
   - zigbee2mqtt.yaml
   - zigbee2mqtt-upstairs.yaml
   - zwave-js-ui.yaml
