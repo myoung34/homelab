@@ -142,6 +142,14 @@
       "datasourceTemplate": "github-release-attachments"
     },
     {
+      "description": "Codex CLI the Orca server installs at pod start",
+      "customType": "regex",
+      "managerFilePatterns": ["k8s/prod/orca-server/orca-server.yaml"],
+      "matchStrings": ["@openai/codex@(?<currentValue>\\d[^\\s]*)"],
+      "depNameTemplate": "@openai/codex",
+      "datasourceTemplate": "npm"
+    },
+    {
       "description": "Ollama version the patched qwen image (images/ollama) is built from",
       "customType": "regex",
       "managerFilePatterns": [

@@ -31,7 +31,8 @@ spec:
         app: orca-server
     spec:
       nodeSelector:
-        kubernetes.io/hostname: cluster41
+        kubernetes.io/arch: amd64
+      shareProcessNamespace: true
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -42,7 +43,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: install-tools
-          image: &runtime node:22-bookworm@sha256:a9d1a8d55c021ed343f07bf360b214da01a663c00e1ea1ab925e64b296611a31
+          image: node:22-bookworm@sha256:a9d1a8d55c021ed343f07bf360b214da01a663c00e1ea1ab925e64b296611a31
           command: ["/bin/sh", "-ec"]
           args:
             - |
@@ -60,7 +61,7 @@ spec:
               mountPath: /opt/tools
       containers:
         - name: orca
-          image: *runtime
+          image: node:22-bookworm@sha256:a9d1a8d55c021ed343f07bf360b214da01a663c00e1ea1ab925e64b296611a31
           command: ["/opt/tools/bin/orca-ide", "serve"]
           workingDir: /home/node
           env:
