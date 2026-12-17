@@ -19,7 +19,7 @@ helmCharts:
   includeCRDs: true
   namespace: kube-system
   releaseName: cilium
-  version: 1.20.5
+  version: 1.20.6
   repo: https://helm.cilium.io
   valuesInline:
     affinity:
