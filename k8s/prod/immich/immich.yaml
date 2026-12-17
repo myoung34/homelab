@@ -65,7 +65,7 @@ spec:
                 values: [cluster41]
       containers:
       - name: immich
-        image: ghcr.io/immich-app/immich-server:v3.4.2
+        image: ghcr.io/immich-app/immich-server:v3.4.3
         imagePullPolicy: IfNotPresent
         env:
         - name: TZ
@@ -281,7 +281,7 @@ spec:
       containers:
       - name: immich-machine-learning
         # CPU build (the default `DEVICE=cpu` build stage); no GPU here.
-        image: ghcr.io/immich-app/immich-machine-learning:v3.4.2
+        image: ghcr.io/immich-app/immich-machine-learning:v3.4.3
         imagePullPolicy: IfNotPresent
         env:
         - name: TZ
