@@ -48,21 +48,33 @@ spec:
       # ML: int_parsing). No service-link env vars.
       enableServiceLinks: false
       automountServiceAccountToken: true
-      # Prefer cluster41: the only amd64 node with real CPU (12 cores,
-      # 32 GB), same reasoning as jellyfin. Transcoding and thumbnail work
-      # are CPU-heavy. Preferred, not required: an arm64 board still serves
-      # (direct play, slower transcodes). Avoid the Pi 4s - ARMv8.0 without
-      # LSE atomics; an arm64 image built for ARMv8.1+ passes its probe and
-      # then SIGILLs serving a request.
+      # Prefer the Pi 5 over cluster41: cluster41's memory requests are near
+      # full (qwen 18Gi, plus the ML pod below, which must stay there), and
+      # ollama-general needs its only NVIDIA GPU. The server reads the
+      # library over NFS and still serves from an arm64 board (direct play,
+      # slower transcodes); cluster41 stays the fallback.
+      # Required: ATOMICS or amd64, same as kagent's UI. The Pi 4s are
+      # ARMv8.0 without LSE atomics; an arm64 image built for ARMv8.1+
+      # passes its probe and then SIGILLs serving a request.
       affinity:
         nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: feature.node.kubernetes.io/cpu-cpuid.ATOMICS
+                operator: In
+                values: ["true"]
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values: [amd64]
           preferredDuringSchedulingIgnoredDuringExecution:
           - weight: 100
             preference:
               matchExpressions:
-              - key: kubernetes.io/hostname
+              - key: feature.node.kubernetes.io/cpu-cpuid.ATOMICS
                 operator: In
-                values: [cluster41]
+                values: ["true"]
       containers:
       - name: immich
         image: ghcr.io/immich-app/immich-server:v3.4.3
