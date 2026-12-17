@@ -92,3 +92,4 @@ spec:
             port: 6379
           timeoutSeconds: 1
       serviceAccountName: default
+      # trailing newline marker
