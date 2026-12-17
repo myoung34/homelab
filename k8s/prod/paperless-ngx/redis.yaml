@@ -37,13 +37,27 @@ spec:
         app.kubernetes.io/instance: redis
         app.kubernetes.io/name: redis
     spec:
+      # Stopgap for the cluster11 "cpu saturated" alert: this pod is the
+      # noisiest workload on that Pi (redis starvation warnings + log volume)
+      # and the node has run into undervoltage throttling since ~2026-12-14.
+      # Pin it off cluster11 with a soft anti-affinity so it prefers another
+      # node but can still land there if it is the only one with room.
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+          - weight: 100
+            podAffinityTerm:
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: redis
+              topologyKey: kubernetes.io/hostname
       automountServiceAccountToken: true
       containers:
       - env:
         - name: PUID
           value: "1000"
         image: "redis:8.12.2-alpine"
-        imagePullPolicy: IfNotPresent
+        imagePullPolicy: IfNotIfPresent
         resources:
           requests:
             cpu: 15m
