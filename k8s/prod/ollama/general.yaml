@@ -198,10 +198,15 @@ spec:
         # runs away, its own cgroup OOMs and only it restarts (seconds: the
         # model is local) instead of a node-wide OOM that can take out
         # qwen (a 90s+ reload) or other pods.
+        #
+        # The request is 2560Mi, not 3Gi: only cluster41 has the NVIDIA GPU,
+        # and its memory requests sit near full (qwen alone asks 18Gi). Under
+        # Recreate, a 3Gi request left this pod Pending after the 0.40.23
+        # bump, ~200Mi short. 2560Mi still covers the measured 2.25GiB.
         resources:
           requests:
             cpu: 1000m
-            memory: 3Gi
+            memory: 2560Mi
             nvidia.com/gpu: 1
           limits:
             memory: 4Gi
