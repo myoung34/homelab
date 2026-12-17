@@ -57,7 +57,7 @@ spec:
         - name: PUID
           value: "1000"
         image: "redis:8.12.2-alpine"
-        imagePullPolicy: IfNotIfPresent
+        imagePullPolicy: IfNotPresent
         resources:
           requests:
             cpu: 15m
