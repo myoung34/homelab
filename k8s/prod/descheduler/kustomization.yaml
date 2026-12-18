@@ -5,6 +5,7 @@ namespace: descheduler
 resources:
   - namespace.yaml
   - io-pressure-tainter.yaml
+  - cpu-saturation-receiver.yaml
 
 helmCharts:
 - name: descheduler
@@ -47,6 +48,7 @@ helmCharts:
               args:
                 includedTaints:
                   - homelab/io-pressure
+                  - homelab/cpu-saturated
           plugins:
             balance:
               enabled:
