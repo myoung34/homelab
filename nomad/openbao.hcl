@@ -53,7 +53,7 @@ EOH
       }
 
       config {
-        image = "quay.io/openbao/openbao:2.7.3"
+        image = "quay.io/openbao/openbao:2.7.4"
 
         entrypoint = ["bao"]
 
