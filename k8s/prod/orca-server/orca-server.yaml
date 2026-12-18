@@ -47,8 +47,8 @@ spec:
           command: ["/bin/sh", "-ec"]
           args:
             - |
-              curl -fsSL --retry 3 -o /tmp/orca.tar.gz https://github.com/stablyai/orca/releases/download/v1.4.312/orca-server-linux-x64.tar.gz
-              echo '24e8a7cf4f11195c873df6f47cbb540247fcff341c72b7b5dde8e7b7eb904a94  /tmp/orca.tar.gz' | sha256sum -c -
+              curl -fsSL --retry 3 -o /tmp/orca.tar.gz https://github.com/stablyai/orca/releases/download/v1.4.313/orca-server-linux-x64.tar.gz
+              echo '50bd894f22ecb87caf6c2437832020d1f215ff2a75ac12bc1ba3da7ccdd1bc65  /tmp/orca.tar.gz' | sha256sum -c -
               tar -xzf /tmp/orca.tar.gz -C /opt/tools --strip-components=1
               npm install --prefix /opt/tools/codex --no-audit --no-fund @openai/codex@0.178.0
               /opt/tools/codex/node_modules/.bin/codex --version
