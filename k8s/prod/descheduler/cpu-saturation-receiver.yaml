@@ -7,14 +7,16 @@
 #      (same shape as http-to-mqtt / mailgun-to-paperless-ngx: Recreate,
 #      port 3000, tcpSocket probes, Bind_PORT).
 #   2. The receiver parses node names out of alert_transitions group_keys
-#      (fallback: the alert title) and merge-patches the node's taint list:
+#      (fallback: the alert title) and merge-patches the node's taints:
 #        - Alert/Warn transitions -> add homelab/cpu-saturated=true:NoSchedule
 #        - Recover transitions     -> remove it
-#      Hysteresis is the monitor's own (critical=4, critical_recovery=3).
+#      Same mechanism as io-pressure-tainter.yaml next door.
+#      Hysteresis is the monitor's own (critical=5, critical_recovery=3).
 #   3. descheduler RemovePodsViolatingNodeTaints (kustomization.yaml lists
-#      the taint) evicts from tainted nodes every 5 minutes. When the taint
-#      is removed the descheduler simply stops; nothing pulls pods back,
-#      they drift home as workloads reschedule.
+#      homelab/cpu-saturated in includedTaints) evicts from tainted nodes
+#      every 5 minutes. When the taint is removed the descheduler simply
+#      stops; nothing pulls pods back, they drift home as workloads
+#      reschedule.
 #
 # Auth: bearer token. Datadog webhooks sign nothing themselves
 # (docs.datadoghq.com/integrations/webhooks), so the token rides in an
@@ -207,16 +209,20 @@ spec:
               cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
 
           def taints_for(name, want):
-              # GET -> merge -> PATCH. Keeps other taints (homelab/io-pressure),
-              # adds or drops KEY=true:NoSchedule. Returns the write's status.
+              # GET -> merge -> PATCH. Adds or drops the KEY=true:NoSchedule
+              # taint; a merge patch replaces spec.taints wholesale, so we
+              # GET first and keep every other taint (io-pressure etc).
+              # Same key/effect shape io-pressure-tainter.yaml uses.
               req = urllib.request.Request(
                   BASE + name, headers={"Authorization": "Bearer " + SA_TOKEN})
               with urllib.request.urlopen(req, timeout=10, context=SSL) as r:
                   node = json.loads(r.read())
-              taints = [t for t in node["spec"].get("taints", []) if t["key"] != KEY]
+              taints = [dict(t) for t in (node["spec"].get("taints") or [])]
+              taints = [t for t in taints if t.get("key") != KEY]
               if want:
-                  taints.append({"key": KEY, "value": "true", "effect": "NoSchedule"})
-              body = json.dumps({"spec": {"taints": taints or None}}).encode()
+                  taints.append({"key": KEY, "value": "true",
+                                 "effect": "NoSchedule"})
+              body = json.dumps({"spec": {"taints": taints}}).encode()
               req = urllib.request.Request(
                   BASE + name, data=body,
                   headers={
@@ -272,10 +278,10 @@ spec:
                           trans = trans.lower()
                           if trans.startswith("recover"):
                               code = taints_for(name, False)
-                              acted.append("%s:untaint:%d" % (name, code))
+                              acted.append("%s:taint-removed:%d" % (name, code))
                           elif trans.startswith(("alert", "warn", "re-alert", "re-warn")):
                               code = taints_for(name, True)
-                              acted.append("%s:taint:%d" % (name, code))
+                              acted.append("%s:taint-added:%d" % (name, code))
                   print(json.dumps({"title": payload.get("title"), "acted": acted}), flush=True)
                   self.send_response(200)
                   self.send_header("Content-Type", "application/json")
