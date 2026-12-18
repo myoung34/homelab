@@ -1,0 +1,294 @@
+# Webhook receiver for the Datadog "CPU saturated" monitor
+# (terraform/datadog/monitors.tf, monitor 349019743).
+#
+# The loop:
+#   1. The monitor fires; its @webhook-cpu-saturation-tainter integration
+#      POSTs the alert payload to this receiver over tailscale funnel
+#      (same shape as http-to-mqtt / mailgun-to-paperless-ngx: Recreate,
+#      port 3000, tcpSocket probes, Bind_PORT).
+#   2. The receiver parses node names out of alert_transitions group_keys
+#      (fallback: the alert title) and merge-patches the node's taint list:
+#        - Alert/Warn transitions -> add homelab/cpu-saturated=true:NoSchedule
+#        - Recover transitions     -> remove it
+#      Hysteresis is the monitor's own (critical=4, critical_recovery=3).
+#   3. descheduler RemovePodsViolatingNodeTaints (kustomization.yaml lists
+#      the taint) evicts from tainted nodes every 5 minutes. When the taint
+#      is removed the descheduler simply stops; nothing pulls pods back,
+#      they drift home as workloads reschedule.
+#
+# Auth: bearer token. Datadog webhooks sign nothing themselves
+# (docs.datadoghq.com/integrations/webhooks), so the token rides in an
+# Authorization header configured on the Datadog side. Both sides read the
+# same value from Vault kv secret/kagent/cpu-saturation-receiver (key:
+# token), same VaultStaticSecret pattern as kagent-slack. Funnel URLs are
+# public internet; the token is the only thing between the internet and a
+# service account that can write nodes, so treat it as a credential.
+#
+# The receiver is stdlib-only Python inlined into the Deployment args, so
+# there is no image to build, publish or Renovate-track. It is exercised
+# by k8s/prod/descheduler/tests/ in CI (same pre-commit + actions test
+# workflow as everything else).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cpu-saturation-receiver
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cpu-saturation-receiver
+rules:
+- apiGroups: [""]
+  resources: ["nodes"]
+  verbs: ["get", "list", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cpu-saturation-receiver
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cpu-saturation-receiver
+subjects:
+- kind: ServiceAccount
+  name: cpu-saturation-receiver
+  namespace: descheduler
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: cpu-saturation-receiver
+spec:
+  vaultAuthRef: cpu-saturation-receiver
+  mount: secret/
+  type: kv-v2
+  path: kagent/cpu-saturation-receiver
+  refreshAfter: 60s
+  destination:
+    create: true
+    name: cpu-saturation-receiver
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: cpu-saturation-receiver
+spec:
+  method: kubernetes
+  mount: kubernetes
+  kubernetes:
+    role: cpu-saturation-receiver
+    serviceAccount: cpu-saturation-receiver
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: cpu-saturation-receiver
+    app.kubernetes.io/name: cpu-saturation-receiver
+  name: cpu-saturation-receiver
+spec:
+  ports:
+  - name: http
+    port: 3000
+    protocol: TCP
+    targetPort: http
+  selector:
+    app.kubernetes.io/instance: cpu-saturation-receiver
+    app.kubernetes.io/name: cpu-saturation-receiver
+  type: ClusterIP
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cpu-saturation-receiver
+  annotations:
+    tailscale.com/funnel: "true"
+spec:
+  defaultBackend:
+    service:
+      name: cpu-saturation-receiver
+      port:
+        number: 3000
+  ingressClassName: tailscale
+  tls:
+  - hosts:
+    - cpu-saturation-receiver
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: cpu-saturation-receiver
+    app.kubernetes.io/name: cpu-saturation-receiver
+  name: cpu-saturation-receiver
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: cpu-saturation-receiver
+      app.kubernetes.io/name: cpu-saturation-receiver
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: cpu-saturation-receiver
+        app.kubernetes.io/name: cpu-saturation-receiver
+        tags.datadoghq.com/service: cpu-saturation-receiver
+    spec:
+      serviceAccountName: cpu-saturation-receiver
+      automountServiceAccountToken: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: receiver
+        image: docker.io/library/python:3.13-alpine
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: BIND_PORT
+          value: "3000"
+        - name: TAINT_KEY
+          value: homelab/cpu-saturated
+        envFrom:
+        - secretRef:
+            name: cpu-saturation-receiver
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+        ports:
+        - containerPort: 3000
+          name: http
+          protocol: TCP
+        livenessProbe:
+          tcpSocket:
+            port: 3000
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          timeoutSeconds: 1
+          failureThreshold: 3
+        readinessProbe:
+          tcpSocket:
+            port: 3000
+          initialDelaySeconds: 0
+          periodSeconds: 10
+          timeoutSeconds: 1
+          failureThreshold: 3
+        startupProbe:
+          tcpSocket:
+            port: 3000
+          initialDelaySeconds: 0
+          periodSeconds: 5
+          timeoutSeconds: 1
+          failureThreshold: 30
+        command: ["python3", "-c"]
+        args:
+        - |
+          import json, os, re, ssl, urllib.error, urllib.request
+          from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+          TOKEN = os.environ["TOKEN"]
+          KEY = os.environ.get("TAINT_KEY", "homelab/cpu-saturated")
+          NODE_RE = re.compile(r"cluster\d+")
+          SA_TOKEN = open("/var/run/secrets/kubernetes.io/serviceaccount/token").read().strip()
+          BASE = "https://kubernetes.default.svc/api/v1/nodes/"
+          SSL = ssl.create_default_context(
+              cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
+
+          def taints_for(name, want):
+              # GET -> merge -> PATCH. Keeps other taints (homelab/io-pressure),
+              # adds or drops KEY=true:NoSchedule. Returns the write's status.
+              req = urllib.request.Request(
+                  BASE + name, headers={"Authorization": "Bearer " + SA_TOKEN})
+              with urllib.request.urlopen(req, timeout=10, context=SSL) as r:
+                  node = json.loads(r.read())
+              taints = [t for t in node["spec"].get("taints", []) if t["key"] != KEY]
+              if want:
+                  taints.append({"key": KEY, "value": "true", "effect": "NoSchedule"})
+              body = json.dumps({"spec": {"taints": taints or None}}).encode()
+              req = urllib.request.Request(
+                  BASE + name, data=body,
+                  headers={
+                      "Authorization": "Bearer " + SA_TOKEN,
+                      "Content-Type": "application/merge-patch+json",
+                  }, method="PATCH")
+              try:
+                  with urllib.request.urlopen(req, timeout=10, context=SSL) as r:
+                      return r.status
+              except urllib.error.HTTPError as e:
+                  return e.code
+
+          def nodes_for(payload):
+              # Datadog query-alert webhook payloads carry alert_transitions
+              # with group_keys like "host:cluster11" when grouped by host.
+              # Older/edge payloads may only have the title.
+              nodes = []
+              for t in payload.get("alert_transitions") or []:
+                  for k in t.get("group_keys") or []:
+                      m = NODE_RE.search(k)
+                      if m and m.group(0) not in nodes:
+                          nodes.append(m.group(0))
+              if not nodes:
+                  m = NODE_RE.search(payload.get("title") or "")
+                  if m:
+                      nodes.append(m.group(0))
+              return nodes
+
+          def transitions_of(payload):
+              # one transition string per payload; "Alert"/"Warn"/"Recover"/
+              # "No Data"/"Renotify" (docs.datadoghq.com/alerting/webhooks)
+              ts = [t.get("alert_transition") or ""
+                    for t in payload.get("alert_transitions") or []]
+              if not ts and payload.get("alert_transition"):
+                  ts = [payload["alert_transition"]]
+              return ts
+
+          class H(BaseHTTPRequestHandler):
+              def do_POST(self):
+                  n = int(self.headers.get("Content-Length") or 0)
+                  try:
+                      payload = json.loads(self.rfile.read(n) or b"{}")
+                  except ValueError:
+                      payload = {}
+                  if self.headers.get("Authorization") != "Bearer " + TOKEN:
+                      print("unauthorized POST from %s" % self.client_address[0], flush=True)
+                      self.send_response(401)
+                      self.end_headers()
+                      return
+                  acted = []
+                  for name in nodes_for(payload):
+                      for trans in transitions_of(payload):
+                          trans = trans.lower()
+                          if trans.startswith("recover"):
+                              code = taints_for(name, False)
+                              acted.append("%s:untaint:%d" % (name, code))
+                          elif trans.startswith(("alert", "warn", "re-alert", "re-warn")):
+                              code = taints_for(name, True)
+                              acted.append("%s:taint:%d" % (name, code))
+                  print(json.dumps({"title": payload.get("title"), "acted": acted}), flush=True)
+                  self.send_response(200)
+                  self.send_header("Content-Type", "application/json")
+                  self.end_headers()
+                  self.wfile.write(b'{"ok":true}')
+
+              def do_GET(self):
+                  self.send_response(200)
+                  self.send_header("Content-Type", "text/plain")
+                  self.end_headers()
+                  self.wfile.write(b"ok\n")
+
+              def log_message(self, fmt, *a):
+                  pass
+
+          ThreadingHTTPServer(("::", int(os.environ["BIND_PORT"])), H).serve_forever()
