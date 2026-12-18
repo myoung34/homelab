@@ -14,7 +14,7 @@ helmCharts:
   includeCRDs: true
   namespace: traefik
   releaseName: traefik
-  version: 43.3.0
+  version: 43.3.1
   repo: https://traefik.github.io/charts
   valuesInline:
     ingressClass:
