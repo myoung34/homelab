@@ -43,7 +43,7 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: install-tools
-          image: node:22-bookworm@sha256:a9d1a8d55c021ed343f07bf360b214da01a663c00e1ea1ab925e64b296611a31
+          image: node:22-bookworm@sha256:78986d44d38eda7b1824a770632130453fdaab178657be1f7e61b6de5d70f8ad
           command: ["/bin/sh", "-ec"]
           args:
             - |
@@ -61,7 +61,7 @@ spec:
               mountPath: /opt/tools
       containers:
         - name: orca
-          image: node:22-bookworm@sha256:a9d1a8d55c021ed343f07bf360b214da01a663c00e1ea1ab925e64b296611a31
+          image: node:22-bookworm@sha256:78986d44d38eda7b1824a770632130453fdaab178657be1f7e61b6de5d70f8ad
           command: ["/opt/tools/bin/orca-ide", "serve"]
           workingDir: /home/node
           env:
