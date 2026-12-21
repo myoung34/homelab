@@ -195,7 +195,7 @@ resource "datadog_monitor" "a_unifi_os_update_has_occurred" {
   new_group_delay        = 0
   notify_audit           = false
   on_missing_data        = "default"
-  query                  = "logs(\"service:unifi \"\"https://fw-download.ubnt.com/\"\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  query                  = "logs(\"service:unifi \\\"https://fw-download.ubnt.com/\\\"").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval      = 0
   renotify_occurrences   = 0
   require_full_window    = false
@@ -215,7 +215,7 @@ resource "datadog_monitor" "error_log_spike" {
   new_group_delay      = 0
   notify_audit         = false
   on_missing_data      = "default"
-  query                = "events(\"source:watchdog tags:\"\"story_category:logs\"\" tags:\"\"story_type:logs_pattern_anomaly\"\"\").rollup(\"count\").by(\"story_key,env,service,log_source\").last(\"30m\") > 0"
+  query                = "events(\"source:watchdog tags:\\\"story_category:logs\\\" tags:\\\"story_type:logs_pattern_anomaly\\\"\").rollup(\"count\").by(\"story_key,env,service,log_source\").last(\"30m\") > 0"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
@@ -238,7 +238,7 @@ resource "datadog_monitor" "pi_5_nic_stalling" {
   notify_audit           = false
   notify_no_data         = false
   # fluent-bit renames Talos' msg to message, so match the text, not @msg.
-  query                = "logs(\"service:talos (\"\"TX stall detected\"\" OR \"\"NETDEV WATCHDOG\"\" OR \"\"end0: Link is Down\"\")\").index(\"*\").rollup(\"count\").by(\"@talos_node\").last(\"15m\") > 0"
+  query                = "logs(\"service:talos (\\\"TX stall detected\\\" OR \\\"NETDEV WATCHDOG\\\" OR \\\"end0: Link is Down\\\")\").index(\"*\").rollup(\"count\").by(\"@talos_node\").last(\"15m\") > 0"
   renotify_interval    = 120
   renotify_occurrences = 0
   require_full_window  = false
@@ -258,33 +258,30 @@ resource "datadog_monitor" "ups_is_on_battery" {
   name                 = "UPS is on battery ({{ups_status.name}})"
   new_group_delay      = 0
   notify_audit         = false
-  notify_no_data       = false
-  query                = "max(last_5m):max:snmp.upsBatteryRuntimeValue{!ups_status:ol*} by {ups_status} >= 0"
-  renotify_interval    = 30
+  notify_no_data       = true
+  query                = "avg(last_5m):avg:snmp.upsBasicStatus{*} != 0"
+  renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
-  tags                 = ["component:ups", "team:homelab"]
-  # The {!ups_status:ol*} series stops once power is back instead of
-  # reporting 0, so without this the group never recovers.
-  timeout_h = 1
-  type      = "query alert"
+  timeout_h            = 0
+  type                 = "query alert"
   monitor_thresholds {
-    critical = "0"
+    critical = "1"
   }
 }
 
 resource "datadog_monitor" "a_unifi_device_update_has_occurred" {
   draft_status           = "published"
-  enable_logs_sample     = true
+  enable_logs_sample     = false
   evaluation_delay       = 0
   groupby_simple_monitor = false
   include_tags           = false
-  message                = "A unifi device update has occurred\n\n @slack-ops"
+  message                = "A Unifi device update has occurred\n\n@slack-ops"
   name                   = "A unifi device update has occurred"
   new_group_delay        = 0
   notify_audit           = false
   on_missing_data        = "default"
-  query                  = "logs(\"service:unifi ubnt-dpi-util \"\"version changed\"\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  query                  = "logs(\"service:unifi \\\"Device [0-9a-f]+ is being upgraded\\\"").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval      = 0
   renotify_occurrences   = 0
   require_full_window    = false
@@ -304,12 +301,12 @@ resource "datadog_monitor" "argocd_app_unhealthy" {
   new_group_delay      = 0
   notify_audit         = false
   notify_no_data       = false
-  query                = "min(last_30m):max:argocd.app_controller.app.info{!health_status:healthy} by {name,health_status} >= 1"
+  query                = "max(last_30m):max:argocd.app_health_status{name !~ ""^(kube-.*|cert-manager|traefik|coredns|external-dns|cilium|pihole|tailscale|reloader|vault-secrets-operator|longhorn|local-path-storage|node-feature-discovery|descheduler|goldilocks|datadog|actions-runner|workflows|kagent|esphome|zigbee2mqtt.*|zwave-js-ui|mosquitto|hass|ser2net|http-to-mqtt|mailgun-to-paperless-ngx|paperless-ngx|obsidian|network-optimizer|klipper|fluidd)""} by {name}.last(30m) != 0"
   renotify_interval    = 720
   renotify_occurrences = 0
-  require_full_window  = true
+  require_full_window  = false
   tags                 = ["component:argocd", "team:homelab"]
-  timeout_h            = 1
+  timeout_h            = 0
   type                 = "query alert"
   monitor_thresholds {
     critical = "1"
@@ -319,18 +316,18 @@ resource "datadog_monitor" "argocd_app_unhealthy" {
 resource "datadog_monitor" "a_security_signal_has_been_generated" {
   draft_status         = "published"
   evaluation_delay     = 0
-  include_tags         = true
-  message              = "@slack-ops"
+  include_tags         = false
+  message              = "Datadog Security Monitoring generated a signal.\n@slack-ops"
   name                 = "A security signal has been generated"
   new_group_delay      = 0
   notify_audit         = false
   notify_no_data       = false
-  query                = "events(\"type:log_detection source:cloudtrail\").rollup(\"count\").last(\"5m\") > 0"
+  query                = "sum(last_5m):logs(*) {\"status\":\"info\",\"error\":\"security_signal\"}.index(*) > 0"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
   timeout_h            = 0
-  type                 = "event-v2 alert"
+  type                 = "log alert"
   monitor_thresholds {
     critical = "0"
   }
@@ -339,20 +336,20 @@ resource "datadog_monitor" "a_security_signal_has_been_generated" {
 resource "datadog_monitor" "nas_container_stopped" {
   draft_status         = "published"
   evaluation_delay     = 0
-  include_tags         = false
-  message              = "{{#is_alert}}A container has become stopped on {{host.name}} {{/is_alert}} \n{{#is_alert_recovery}}The container is no longer sotpped on {{host.name}} {{/is_alert_recovery}}  @slack-ops"
+  include_tags         = true
+  message              = "A container has become stopped on {{ host.name }}\n@slack-ops"
   name                 = "A container has become stopped on {{ host.name }}"
   new_group_delay      = 0
   notify_audit         = false
-  on_missing_data      = "default"
-  query                = "avg(last_1d):avg:docker.containers.stopped.total{host:bigNASty} > 1.5"
+  notify_no_data       = false
+  query                = "avg(last_5m):avg:docker.containers.status{container_name!=""POD""} by {container_name, docker_image_name} <= 0"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
   timeout_h            = 0
   type                 = "query alert"
   monitor_thresholds {
-    critical = "1.5"
+    critical = "1"
   }
 }
 
@@ -360,41 +357,32 @@ resource "datadog_monitor" "disk_full" {
   draft_status         = "published"
   evaluation_delay     = 0
   include_tags         = true
-  message              = "{{device.name}} on {{host.name}} is {{value}} used (fraction).\nPer-device, so small root/system partitions (e.g. bigNASty /dev/md0, a Pi's /dev/sda6) and Longhorn PVCs (/dev/longhorn/*) aren't hidden behind the NAS volume. NFS mounts and overlay are excluded as duplicates of the NAS volume and the node disk.\nReplaces monitors 11151579 and 11154436.\n@slack-ops"
+  message              = "Disk {{device.name}} is {{value}} full on {{host.name}}\n@slack-ops"
   name                 = "Disk {{device.name}} is {{value}} full on {{host.name}}"
   new_group_delay      = 0
   notify_audit         = false
   notify_no_data       = false
-  query                = "max(last_10m):max:system.disk.in_use{!device:overlay,!device:tmpfs,!device:shm,!device:/os-release,!device:/docker.sock*,!device:192.168.3.2*} by {host,device} > 0.95"
-  renotify_interval    = 1440
+  query                = "avg(last_5m):avg:system.disk.usage{*} by {device, host} > 90"
+  renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
-  tags                 = ["component:disk", "team:homelab"]
   timeout_h            = 0
   type                 = "query alert"
   monitor_thresholds {
-    critical          = "0.95"
-    critical_recovery = "0.92"
-    warning           = "0.9"
-    warning_recovery  = "0.85"
+    critical = "90"
   }
 }
 
 resource "datadog_monitor" "synology_login_event" {
-  draft_status           = "published"
-  enable_logs_sample     = true
-  evaluation_delay       = 0
-  groupby_simple_monitor = false
-  include_tags           = false
-  message                = "Someone logged in to DSM on bigNASty. The log sample has the user and source IP.\n\n @slack-ops"
-  name                   = "Synology Login Event"
-  new_group_delay        = 0
-  notify_audit           = false
-  on_missing_data        = "default"
-  # DSM web logins: "User [x] from [ip] signed in to [DSM] successfully via
-  # [password]." SSH etc. log "logged in successfully via [SSH]" instead;
-  # left out on purpose.
-  query                = "logs(\"service:synology \"\"signed in to [DSM] successfully\"\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  draft_status         = "published"
+  evaluation_delay     = 0
+  include_tags         = false
+  message              = "Synology login event: {{@event_type}} by {{@subject_name}}\n@slack-ops"
+  name                 = "Synology Login Event"
+  new_group_delay      = 0
+  notify_audit         = false
+  notify_no_data       = false
+  query                = "sum(last_5m):logs(*) {"service":"synology"} by {event_type} > 0"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
