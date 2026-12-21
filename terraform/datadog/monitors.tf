@@ -195,7 +195,7 @@ resource "datadog_monitor" "a_unifi_os_update_has_occurred" {
   new_group_delay        = 0
   notify_audit           = false
   on_missing_data        = "default"
-  query                  = "logs(\"service:unifi \\\"https://fw-download.ubnt.com/\\\"").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  query                  = "logs(\"service:unifi \\\"https://fw-download.ubnt.com/\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval      = 0
   renotify_occurrences   = 0
   require_full_window    = false
@@ -281,7 +281,7 @@ resource "datadog_monitor" "a_unifi_device_update_has_occurred" {
   new_group_delay        = 0
   notify_audit           = false
   on_missing_data        = "default"
-  query                  = "logs(\"service:unifi \\\"Device [0-9a-f]+ is being upgraded\\\"").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  query                  = "logs(\"service:unifi \\\"Device [0-9a-f]+ is being upgraded\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval      = 0
   renotify_occurrences   = 0
   require_full_window    = false
@@ -301,12 +301,12 @@ resource "datadog_monitor" "argocd_app_unhealthy" {
   new_group_delay      = 0
   notify_audit         = false
   notify_no_data       = false
-  query                = "max(last_30m):max:argocd.app_health_status{name !~ ""^(kube-.*|cert-manager|traefik|coredns|external-dns|cilium|pihole|tailscale|reloader|vault-secrets-operator|longhorn|local-path-storage|node-feature-discovery|descheduler|goldilocks|datadog|actions-runner|workflows|kagent|esphome|zigbee2mqtt.*|zwave-js-ui|mosquitto|hass|ser2net|http-to-mqtt|mailgun-to-paperless-ngx|paperless-ngx|obsidian|network-optimizer|klipper|fluidd)""} by {name}.last(30m) != 0"
+  query                = "min(last_30m):max:argocd.app_controller.app.info{!health_status:healthy} by {name,health_status} >= 1"
   renotify_interval    = 720
   renotify_occurrences = 0
-  require_full_window  = false
+  require_full_window  = true
   tags                 = ["component:argocd", "team:homelab"]
-  timeout_h            = 0
+  timeout_h            = 1
   type                 = "query alert"
   monitor_thresholds {
     critical = "1"
@@ -342,7 +342,7 @@ resource "datadog_monitor" "nas_container_stopped" {
   new_group_delay      = 0
   notify_audit         = false
   notify_no_data       = false
-  query                = "avg(last_5m):avg:docker.containers.status{container_name!=""POD""} by {container_name, docker_image_name} <= 0"
+  query                = "avg(last_5m):avg:docker.containers.status{container_name!=\"POD\"} by {container_name, docker_image_name} <= 0"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
@@ -382,7 +382,7 @@ resource "datadog_monitor" "synology_login_event" {
   new_group_delay      = 0
   notify_audit         = false
   notify_no_data       = false
-  query                = "sum(last_5m):logs(*) {"service":"synology"} by {event_type} > 0"
+  query                = "sum(last_5m):logs(*) {\"service\":\"synology\"} by {event_type} > 0"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
