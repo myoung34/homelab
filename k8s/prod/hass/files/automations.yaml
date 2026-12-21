@@ -204,9 +204,12 @@
     - service: rest_command.slack_notify
       data:
         message: "{{ msg }}"
-    - service: rest_command.sms_notify
+    - service: notify.mobile_app_pixel_11
       data:
         message: "{{ msg }}"
+        data:
+          ttl: 0
+          priority: high
 
 - alias: Front Door Package Detected
   id: front_door_package_detected
@@ -247,9 +250,13 @@
     - service: rest_command.slack_notify
       data:
         message: "{{ msg }}"
-    - service: rest_command.sms_notify
+    - service: notify.mobile_app_pixel_11
       data:
         message: "{{ msg }}"
+        data:
+          ttl: 0
+          priority: high
+          channel: alarm_stream
 # water leak from any moisture sensor in HA (matched by device_class, no names).
 # change: state_changed fires for every entity; the condition keeps only leak
 #   sensors turning on from any other state (incl. unavailable, so a sensor
@@ -310,9 +317,13 @@
     - service: rest_command.slack_notify
       data:
         message: "{{ msg }}"
-    - service: rest_command.sms_notify
+    - service: notify.mobile_app_pixel_11
       data:
         message: "{{ msg }}"
+        data:
+          ttl: 0
+          priority: high
+          channel: alarm_stream
 # liams room motion and dark turn on stuff
 - alias: Liams Room Motion Lights On
   id: liams_room_motion_lights_on
