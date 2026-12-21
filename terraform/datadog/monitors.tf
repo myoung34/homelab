@@ -64,7 +64,8 @@ resource "datadog_webhook" "cpu_saturation_tainter" {
 # Sensitive, so the token stays out of plan output. The same token must exist
 # at Vault kv secret/kagent/cpu-saturation-receiver (key: token) - that is
 # what k8s/prod/descheduler/cpu-saturation-receiver.yaml serves to the
-# receiver.esource "datadog_webhook_custom_variable" "cpu_saturation_token" {
+# receiver.
+resource "datadog_webhook_custom_variable" "cpu_saturation_token" {
   name      = "cpu_saturation_token"
   value     = var.cpu_saturation_token
   is_secret = true
