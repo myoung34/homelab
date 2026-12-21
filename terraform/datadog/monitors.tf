@@ -195,7 +195,7 @@ resource "datadog_monitor" "a_unifi_os_update_has_occurred" {
   new_group_delay        = 0
   notify_audit           = false
   on_missing_data        = "default"
-  query                  = "logs(\"service:unifi \\\"https://fw-download.ubnt.com/\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  query                  = "logs(\"service:unifi \\\"https://fw-download.ubnt.com/\\\"").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval      = 0
   renotify_occurrences   = 0
   require_full_window    = false
@@ -284,7 +284,7 @@ resource "datadog_monitor" "a_unifi_device_update_has_occurred" {
   new_group_delay        = 0
   notify_audit           = false
   on_missing_data        = "default"
-  query                  = "logs(\"service:unifi ubnt-dpi-util \\\"version changed\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  query                  = "logs(\"service:unifi ubnt-dpi-util \\\"version changed\\\"").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval      = 0
   renotify_occurrences   = 0
   require_full_window    = false
@@ -394,7 +394,7 @@ resource "datadog_monitor" "synology_login_event" {
   # DSM web logins: "User [x] from [ip] signed in to [DSM] successfully via
   # [password]." SSH etc. log "logged in successfully via [SSH]" instead;
   # left out on purpose.
-  query                = "logs(\"service:synology \\\"signed in to [DSM] successfully\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  query                = "logs(\"service:synology \\\"signed in to [DSM] successfully\\\"").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
