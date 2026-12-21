@@ -23,24 +23,24 @@ resource "datadog_monitor" "pod_restart_looping" {
   draft_status     = "published"
   evaluation_delay = 0
   include_tags     = true
-  message          = "{{kube_namespace.name}}/{{kube_container_name.name}} restarted {{value}} times in the last hour.\n`kubectl get pods -n {{kube_namespace.name}}`, then `kubectl describe pod` / `kubectl logs --previous` on the looping one.\n@slack-ops"
-  name             = "{{kube_namespace.name}}/{{kube_container_name.name}} is restart-looping"
+  message          = "{{kube_namespace.name}}/{{kube_container_name.name}} spent {{value}} of the last 120 min in CrashLoopBackOff.\n`kubectl get pods -n {{kube_namespace.name}}`, then `kubectl describe pod` / `kubectl logs --previous` on the looping one.\n@slack-ops"
+  name             = "{{kube_namespace.name}}/{{kube_container_name.name}} is stuck crash-looping"
   new_group_delay  = 0
   notify_audit     = false
-  notify_no_data   = false
-  # By container, not pod_name: every CronJob run and replaced pod was its own
-  # group (7.6k series a week), and a looping pod that got replaced left its
-  # group stuck in Alert. sum, so a replaced pod's count dropping out reads as
-  # a negative change, not a restart.
-  query                = "change(max(last_1h),last_1h):sum:kubernetes.containers.restarts{*} by {kube_namespace,kube_container_name} > 10"
+  # Minutes in CrashLoopBackOff over 2h, not restart counts: during rollouts
+  # the restart counter is reported under two kube_service tags and summed
+  # double, and one-off restarts (node reboots) aren't a stuck app. The metric
+  # only reports while waiting, so on_missing_data resolves on recovery.
+  # Native sidecars (init containers) aren't covered by this metric.
+  query                = "sum(last_2h):max:kubernetes_state.container.status_report.count.waiting{reason:crashloopbackoff} by {kube_namespace,kube_container_name}.rollup(max, 60) >= 30"
   renotify_interval    = 720
   renotify_occurrences = 0
   require_full_window  = false
   tags                 = ["component:kubernetes", "team:homelab"]
-  timeout_h            = 1
+  on_missing_data      = "resolve"
   type                 = "query alert"
   monitor_thresholds {
-    critical = "10"
+    critical = "30"
   }
 }
 
