@@ -233,55 +233,11 @@ resource "datadog_monitor" "pi_5_nic_stalling" {
   groupby_simple_monitor = false
   include_tags           = true
   message                = "{{@talos_node.name}} logged macb TX stall / NIC error lines in 15m ({{value}}; each kernel line arrives twice, via the kernel and service log streams).\nThe homelab#2455 mitigation (no TSO/GSO/SG on the macb NIC, BQL limit_min 65536) may be missing or not enough. Check `talosctl -n {{@talos_node.name}} get ethernetstatus` and terraform/talos/templates/pi5-nic.yaml.tmpl. Longhorn rebuild loops and the homelab/io-pressure taint usually follow.\n@slack-ops"
-  name                   = "Pi 5 NIC stalling"
-  new_group_delay        = 0
-  notify_audit           = false
-  notify_no_data         = false
-  # fluent-bit renames Talos' msg to message, so match the text, not @msg.
-  query                = "logs(\"service:talos (\\\"TX stall detected\\\" OR \\\"NETDEV WATCHDOG\\\" OR \\\"end0: Link is Down\\\")\").index(\"*\").rollup(\"count\").by(\"@talos_node\").last(\"15m\") > 0"
-  renotify_interval    = 120
-  renotify_occurrences = 0
-  require_full_window  = false
-  tags                 = ["component:talos", "hw:pi5", "team:homelab"]
-  timeout_h            = 0
-  type                 = "log alert"
-  monitor_thresholds {
-    critical = "0"
-  }
-}
-
-resource "datadog_monitor" "ups_is_on_battery" {
-  draft_status         = "published"
-  evaluation_delay     = 0
-  include_tags         = true
-  message              = "bigNASty's UPS reports status {{ups_status.name}} (OL = on line; OB = on battery, LB = low battery). Runtime left: {{value}}s.\nSource: NAS agent SNMP check (loader: core) in nomad/datadog.hcl. Companion to the charge monitor 62515638, which only fires once charge drops below 90.\n@slack-ops"
-  name                 = "UPS is on battery ({{ups_status.name}})"
-  new_group_delay      = 0
-  notify_audit         = false
-  notify_no_data       = true
-  query                = "avg(last_5m):avg:snmp.upsBasicStatus{*} != 0"
-  renotify_interval    = 0
-  renotify_occurrences = 0
-  require_full_window  = false
-  timeout_h            = 0
-  type                 = "query alert"
-  monitor_thresholds {
-    critical = "1"
-  }
-}
-
-resource "datadog_monitor" "a_unifi_device_update_has_occurred" {
-  draft_status           = "published"
-  enable_logs_sample     = false
-  evaluation_delay       = 0
-  groupby_simple_monitor = false
-  include_tags           = false
-  message                = "A Unifi device update has occurred\n\n@slack-ops"
-  name                   = "A unifi device update has occurred"
+  name                   = "{{@talos_node.name}} Pi 5 NIC stalling"
   new_group_delay        = 0
   notify_audit           = false
   on_missing_data        = "default"
-  query                  = "logs(\"service:unifi \\\"Device [0-9a-f]+ is being upgraded\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  query                  = "logs(\"service:talos (\\\"TX stall detected\\\" OR \\\"NETDEV WATCHDOG\\\" OR \\\"end0: Link is Down\\\")\").index(\"*\").rollup(\"count\").by(\"@talos_node\").last(\"15m\") > 0"
   renotify_interval      = 0
   renotify_occurrences   = 0
   require_full_window    = false
@@ -292,42 +248,43 @@ resource "datadog_monitor" "a_unifi_device_update_has_occurred" {
   }
 }
 
-resource "datadog_monitor" "argocd_app_unhealthy" {
-  draft_status         = "published"
-  evaluation_delay     = 0
-  include_tags         = true
-  message              = "ArgoCD app {{name.name}} has been {{health_status.name}} for 30m.\n`kubectl get application -n argocd {{name.name}} -o jsonpath='{.status.health}{.status.conditions}'`. Unknown with `context deadline exceeded` on a CRD means the application-controller is CPU-starved (see the CPU saturated monitor).\nmax across hosts on purpose: the argocd check runs on every node agent, so sum would count each app ~10x.\n@slack-ops"
-  name                 = "ArgoCD app {{name.name}} is {{health_status.name}}"
-  new_group_delay      = 0
-  notify_audit         = false
-  notify_no_data       = false
-  query                = "min(last_30m):max:argocd.app_controller.app.info{!health_status:healthy} by {name,health_status} >= 1"
-  renotify_interval    = 720
-  renotify_occurrences = 0
-  require_full_window  = true
-  tags                 = ["component:argocd", "team:homelab"]
-  timeout_h            = 1
-  type                 = "query alert"
+resource "datadog_monitor" "a_unifi_device_update_has_occurred" {
+  draft_status           = "published"
+  enable_logs_sample     = true
+  evaluation_delay       = 0
+  groupby_simple_monitor = false
+  include_tags           = false
+  message                = "A unifi device update has occurred\n\n @slack-ops"
+  name                   = "A unifi device update has occurred"
+  new_group_delay        = 0
+  notify_audit           = false
+  on_missing_data        = "default"
+  query                  = "logs(\"service:unifi ubnt-dpi-util \\\"version changed\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  renotify_interval      = 0
+  renotify_occurrences   = 0
+  require_full_window    = false
+  timeout_h              = 0
+  type                   = "log alert"
   monitor_thresholds {
-    critical = "1"
+    critical = "0"
   }
 }
 
 resource "datadog_monitor" "a_security_signal_has_been_generated" {
   draft_status         = "published"
   evaluation_delay     = 0
-  include_tags         = false
-  message              = "Datadog Security Monitoring generated a signal.\n@slack-ops"
+  include_tags         = true
+  message              = "@slack-ops"
   name                 = "A security signal has been generated"
   new_group_delay      = 0
   notify_audit         = false
   notify_no_data       = false
-  query                = "sum(last_5m):logs(*) {\"status\":\"info\",\"error\":\"security_signal\"}.index(*) > 0"
+  query                = "events(\"type:log_detection source:cloudtrail\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
   timeout_h            = 0
-  type                 = "log alert"
+  type                 = "event-v2 alert"
   monitor_thresholds {
     critical = "0"
   }
@@ -337,12 +294,53 @@ resource "datadog_monitor" "nas_container_stopped" {
   draft_status         = "published"
   evaluation_delay     = 0
   include_tags         = true
-  message              = "A container has become stopped on {{ host.name }}\n@slack-ops"
-  name                 = "A container has become stopped on {{ host.name }}"
+  message              = "A container on the NAS has stopped @slack-ops"
+  name                 = "A container on the NAS has stopped"
+  new_group_delay      = 0
+  no_data_timeframe    = 10
+  notify_audit         = false
+  notify_no_data       = true
+  query                = "avg(last_5m):avg:docker.containers.running{host:bigNASty} < avg(last_5m):avg:docker.containers.running{host:bigNASty}"
+  renotify_interval    = 0
+  renotify_occurrences = 0
+  require_full_window  = false
+  timeout_h            = 0
+  type                 = "query alert"
+  monitor_thresholds {
+    critical = "0"
+  }
+}
+
+resource "datadog_monitor" "k8s_deployment_unavailable" {
+  draft_status         = "published"
+  evaluation_delay     = 0
+  include_tags         = true
+  message              = "{{kube_deployment.name}} has {{value}} unavailable replicas @slack-ops"
+  name                 = "{{kube_deployment.name}} has unavailable replicas"
   new_group_delay      = 0
   notify_audit         = false
   notify_no_data       = false
-  query                = "avg(last_5m):avg:docker.containers.status{container_name!=\"POD\"} by {container_name, docker_image_name} <= 0"
+  query                = "avg(last_5m):avg:kubernetes_state.deployment.unavailable_replicas{*} by {kube_deployment} > 0"
+  renotify_interval    = 0
+  renotify_occurrences = 0
+  require_full_window  = false
+  timeout_h            = 0
+  type                 = "query alert"
+  monitor_thresholds {
+    critical = "0"
+  }
+}
+
+resource "datadog_monitor" "k8s_node_not_ready" {
+  draft_status         = "published"
+  evaluation_delay     = 0
+  include_tags         = true
+  message              = "{{kube_node.name}} is not Ready @slack-ops"
+  name                 = "{{kube_node.name}} is not Ready"
+  new_group_delay      = 0
+  notify_audit         = false
+  notify_no_data       = false
+  query                = "avg(last_5m):avg:kubernetes_state.node.status{status:ready} by {kube_node} < 1"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
@@ -353,42 +351,42 @@ resource "datadog_monitor" "nas_container_stopped" {
   }
 }
 
-resource "datadog_monitor" "disk_full" {
+resource "datadog_monitor" "k8s_pod_crashlooping" {
   draft_status         = "published"
   evaluation_delay     = 0
   include_tags         = true
-  message              = "Disk {{device.name}} is {{value}} full on {{host.name}}\n@slack-ops"
-  name                 = "Disk {{device.name}} is {{value}} full on {{host.name}}"
+  message              = "{{kube_pod.name}} is in CrashLoopBackOff @slack-ops"
+  name                 = "{{kube_pod.name}} is in CrashLoopBackOff"
   new_group_delay      = 0
   notify_audit         = false
   notify_no_data       = false
-  query                = "avg(last_5m):avg:system.disk.usage{*} by {device, host} > 90"
+  query                = "avg(last_5m):avg:kubernetes_state.container.status_report.count.waiting{reason:crashloopbackoff} by {kube_pod} > 0"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
   timeout_h            = 0
   type                 = "query alert"
   monitor_thresholds {
-    critical = "90"
+    critical = "0"
   }
 }
 
-resource "datadog_monitor" "synology_login_event" {
+resource "datadog_monitor" "k8s_pvc_filling" {
   draft_status         = "published"
   evaluation_delay     = 0
-  include_tags         = false
-  message              = "Synology login event: {{@event_type}} by {{@subject_name}}\n@slack-ops"
-  name                 = "Synology Login Event"
+  include_tags         = true
+  message              = "PVC {{kube_pvc.name}} is {{value}}% full @slack-ops"
+  name                 = "PVC {{kube_pvc.name}} is filling up"
   new_group_delay      = 0
   notify_audit         = false
   notify_no_data       = false
-  query                = "sum(last_5m):logs(*) {\"service\":\"synology\"} by {event_type} > 0"
+  query                = "avg(last_5m):avg:kubernetes_state.persistentvolumeclaim.status.phase{*} by {kube_pvc} < 1"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
   timeout_h            = 0
-  type                 = "log alert"
+  type                 = "query alert"
   monitor_thresholds {
-    critical = "0"
+    critical = "1"
   }
 }
