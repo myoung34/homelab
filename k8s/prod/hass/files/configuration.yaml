@@ -146,3 +146,9 @@ rest_command:
       {
         "message": "{{ message }}"
       }
+  # Zapier Catch Hook -> SMS by Zapier (person at door, smoke, water leak)
+  sms_notify:
+    url: !secret zapier_sms_webhook_url
+    method: POST
+    content_type: application/json
+    payload: '{"message": {{ message | to_json }}}'
