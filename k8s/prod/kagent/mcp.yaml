@@ -170,7 +170,7 @@ metadata:
 spec:
   description: "Datadog MCP server (logs, metrics), API + application key"
   protocol: STREAMABLE_HTTP
-  url: https://mcp.datadoghq.com/api/unstable/mcp-server/mcp
+  url: https://mcp.datadoghq.com/v1/mcp
   timeout: 30s
   sseReadTimeout: 5m0s
   headersFrom:
