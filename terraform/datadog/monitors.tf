@@ -195,7 +195,7 @@ resource "datadog_monitor" "a_unifi_os_update_has_occurred" {
   new_group_delay        = 0
   notify_audit           = false
   on_missing_data        = "default"
-  query                  = "logs(\"service:unifi \"\"https://fw-download.ubnt.com/\"\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  query                  = "logs(\"service:unifi \\\"https://fw-download.ubnt.com/\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval      = 0
   renotify_occurrences   = 0
   require_full_window    = false
@@ -215,7 +215,7 @@ resource "datadog_monitor" "error_log_spike" {
   new_group_delay      = 0
   notify_audit         = false
   on_missing_data      = "default"
-  query                = "events(\"source:watchdog tags:\"\"\"\"story_category:logs\"\"\" tags:\"\"\"\"story_type:logs_pattern_anomaly\"\"\"\").rollup(\"count\").by(\"story_key,env,service,log_source\").last(\"30m\") > 0"
+  query                = "events(\"source:watchdog tags:\\\"story_category:logs\\\" tags:\\\"story_type:logs_pattern_anomaly\\\"\").rollup(\"count\").by(\"story_key,env,service,log_source\").last(\"30m\") > 0"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
@@ -238,7 +238,7 @@ resource "datadog_monitor" "pi_5_nic_stalling" {
   notify_audit           = false
   notify_no_data         = false
   # fluent-bit renames Talos' msg to message, so match the text, not @msg.
-  query                = "logs(\"service:talos (\"\"\"\"TX stall detected\"\"\" OR \\\"NETDEV WATCHDOG\\\" OR \\\"end0: Link is Down\\\")\").index(\"*\").rollup(\"count\").by(\"@talos_node\").last(\"15m\") > 0"
+  query                = "logs(\"service:talos (\\\"TX stall detected\\\" OR \\\"NETDEV WATCHDOG\\\" OR \\\"end0: Link is Down\\\")\").index(\"*\").rollup(\"count\").by(\"@talos_node\").last(\"15m\") > 0"
   renotify_interval    = 120
   renotify_occurrences = 0
   require_full_window  = false
@@ -284,7 +284,7 @@ resource "datadog_monitor" "a_unifi_device_update_has_occurred" {
   new_group_delay        = 0
   notify_audit           = false
   on_missing_data        = "default"
-  query                  = "logs(\"service:unifi ubnt-dpi-util \"\"\"\"version changed\"\"\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  query                  = "logs(\"service:unifi ubnt-dpi-util \\\"version changed\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval      = 0
   renotify_occurrences   = 0
   require_full_window    = false
@@ -394,7 +394,7 @@ resource "datadog_monitor" "synology_login_event" {
   # DSM web logins: "User [x] from [ip] signed in to [DSM] successfully via
   # [password]." SSH etc. log "logged in successfully via [SSH]" instead;
   # left out on purpose.
-  query                = "logs(\"service:synology \"\"\"\"signed in to [DSM] successfully\"\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  query                = "logs(\"service:synology \\\"signed in to [DSM] successfully\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
