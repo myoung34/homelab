@@ -205,13 +205,13 @@ resource "datadog_monitor" "pi_5_nic_stalling" {
   evaluation_delay       = 0
   groupby_simple_monitor = false
   include_tags           = true
-  message                = "{{@talos_node.name}} logged macb TX stall / NIC error lines in 15m ({{value}}; each kernel line arrives twice, via the kernel and service log streams).\nThe homelab#2455 mitigation (no TSO/GSO/SG on the macb NIC, BQL limit_min 65536) may be missing or not enough. Check `talosctl -n {{@talos_node.name}} get ethernetstatus` and terraform/talos/templates/pi5-nic.yaml.tmpl. Longhorn rebuild loops and the homelab/io-pressure taint usually follow.\n@slack-ops"
+  message                = "{{@talos_node.name}} logged TX stall / NETDEV watchdog lines in 15m ({{value}}; each kernel line arrives twice, via the kernel and service log streams).\nThe homelab#2455 mitigation (no TSO/GSO/SG on the macb NIC, BQL limit_min 65536) may be missing or not enough. Check `talosctl -n {{@talos_node.name}} get ethernetstatus` and terraform/talos/templates/pi5-nic.yaml.tmpl. Longhorn rebuild loops and the homelab/io-pressure taint usually follow.\n@slack-ops"
   name                   = "Pi 5 NIC stalling"
   new_group_delay        = 0
   notify_audit           = false
   notify_no_data         = false
   # fluent-bit renames Talos' msg to message, so match the text, not @msg.
-  query                = "logs(\"service:talos (\\\"TX stall detected\\\" OR \\\"NETDEV WATCHDOG\\\" OR \\\"end0: Link is Down\\\")\").index(\"*\").rollup(\"count\").by(\"@talos_node\").last(\"15m\") > 0"
+  query                = "logs(\"service:talos (\\\"TX stall detected\\\" OR \\\"NETDEV WATCHDOG\\\")\").index(\"*\").rollup(\"count\").by(\"@talos_node\").last(\"15m\") > 0"
   renotify_interval    = 120
   renotify_occurrences = 0
   require_full_window  = false
