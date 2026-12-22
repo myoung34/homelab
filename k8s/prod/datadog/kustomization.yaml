@@ -73,6 +73,12 @@ helmCharts:
         - name: DD_LOGS_CONFIG_PROCESSING_RULES
           value: '[{"type":"exclude_at_match","name":"longhorn_csi_getcapacity","pattern":"level=info msg=\"(GetCapacity|Node: [^,]+, DataEngine: )"}]'
     agents:
+      # 10% = 1 node at a time, ~35m per chart bump (tripped the ArgoCD
+      # progressing monitor). 34% = 3-4 nodes, ~10m.
+      updateStrategy:
+        type: RollingUpdate
+        rollingUpdate:
+          maxUnavailable: "34%"
       # tracefs (/sys/kernel/tracing, RW for system-probe's kprobe_events)
       # used to be added here; the chart mounts it itself since 3.261.0, and
       # a second copy breaks ArgoCD's diff (duplicate volume/mountPath).
