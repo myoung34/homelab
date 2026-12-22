@@ -1,7 +1,7 @@
 ---
 substitutions:
   id_prefix: ratgdo32
-  friendly_name: "ratgdo32"
+  friendly_name: "Garage Door"
   uart_tx_pin: GPIO17
   uart_rx_pin: GPIO21
   input_obst_pin:
@@ -18,9 +18,8 @@ web_server:
   local: true
 
 esphome:
-  name: ${id_prefix}
+  name: garage-door
   friendly_name: ${friendly_name}
-  name_add_mac_suffix: true
   min_version: 2026.12.0
   project:
     name: ratgdo.v32board_secplus2
@@ -72,18 +71,9 @@ ota:
   - platform: esphome
     password: !secret ota_password
 
-improv_serial:
-
-improv_ble:
-  authorizer: none
-
 wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   domain: !secret wifi_domain
-  ap:
-    ssid: "ratgdo"
-
-captive_portal:
 
 logger:
