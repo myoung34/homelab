@@ -48,8 +48,8 @@ metadata:
 # exist. Once Vault has hermes-slack, the VaultStaticSecret below owns
 # this Secret and overwrites the placeholders.
 stringData:
-  SLACK_BOT_TOKEN: replace-me
-  SLACK_APP_TOKEN: replace-me
+  SLACK_BOT_TOKEN: replace-me  # pragma: allowlist secret
+  SLACK_APP_TOKEN: replace-me  # pragma: allowlist secret
   SLACK_ALLOWED_USERS: ""
 ---
 apiVersion: secrets.hashicorp.com/v1beta1
