@@ -71,8 +71,8 @@
     - service: switch.turn_on
       target:
         entity_id:
-          - switch.master_1
-          - switch.master_2
+          - switch.master-1
+          - switch.master-2
 - alias: Master Plant Lights Off When Dark
   id: master_plant_lights_off_when_dark
   mode: single
@@ -98,8 +98,8 @@
     - service: switch.turn_off
       target:
         entity_id:
-          - switch.master_1
-          - switch.master_2
+          - switch.master-1
+          - switch.master-2
 # Turn off all outside lights at midnight
 - alias: Deck Lights Off At Midnight
   id: deck_lights_off_at_midnight
@@ -120,8 +120,8 @@
           - switch.garage_light
           # Fallback: if a dark sensor is down at dusk the "Off When Dark"
           # trigger is skipped, so make sure these go off at midnight.
-          - switch.master_1
-          - switch.master_2
+          - switch.master-1
+          - switch.master-2
 # Turn on the night lights once it's dark at both the front door and the upstairs deck
 - alias: Night Lights On When Dark
   id: night_lights_on_when_dark
