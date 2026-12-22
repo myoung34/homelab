@@ -94,8 +94,17 @@ data:
         friendly_name: half_bath
         description: half bath
       '0x00158d008c865760':
+        friendly_name: hallway_bath_sink
+        description: hallway bath sink
+      '0x00158d008d0df01e':
         friendly_name: kitchen_sink
         description: kitchen sink
+      '0x00158d008d0e7f9f':
+        friendly_name: master_bath_sink
+        description: master bath sink
+      '0x00158d008d0e80b8':
+        friendly_name: guest_bath_sink
+        description: guest bath sink
       '0x00158d008cd0540e':
         friendly_name: laundry_room
         description: laundry room
