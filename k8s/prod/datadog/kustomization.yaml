@@ -99,9 +99,6 @@ helmCharts:
       tolerations:
         - key: "node-role.kubernetes.io/control-plane"
           effect: "NoSchedule"
-        - key: "homelab/zwave-usb"
-          operator: "Exists"
-          effect: "NoSchedule"
         # Keep monitoring the nodes that are struggling.
         - key: "homelab/io-pressure"
           operator: "Exists"

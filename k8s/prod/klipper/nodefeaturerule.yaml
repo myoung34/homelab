@@ -4,8 +4,8 @@
 # CDC class 02), so the generic NFD label
 # feature.node.kubernetes.io/usb-02_1d50_614e.present cannot distinguish two
 # printers plugged into different nodes. Adding "serial" to the worker's
-# deviceLabelFields would rename every existing usb-* label (breaking the zooz
-# affinity in ser2net, etc.), so instead these rules add per-serial labels
+# deviceLabelFields would rename every existing usb-* label (breaking any
+# affinity keyed on one), so instead these rules add per-serial labels
 # without touching the existing ones.
 #
 # The serial is the middle chunk of the /dev/serial/by-id symlink:

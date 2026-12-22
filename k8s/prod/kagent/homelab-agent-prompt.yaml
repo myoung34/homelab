@@ -55,26 +55,17 @@ data:
         secrets and configs are rendered by an init container.
       - zigbee2mqtt and zigbee2mqtt-upstairs - two separate instances.
         Lights, water sensors.
-      - zwave-js-ui - Zooz 700 stick. Garage door sensor.
-      - mosquitto - the MQTT bus both of the above speak to.
+      - mosquitto - the MQTT bus zigbee2mqtt speaks to.
       - hass - Home Assistant. Config in `k8s/prod/hass/configmap.yaml`.
         Mostly sundown/midnight light routines; exposed to Google Home for
         voice only.
-
-    A detail worth holding onto, because it explains several manifests: the
-    Conbee II and Zooz USB sticks are physically in specific nodes, so
-    `ser2net` is pinned to those nodes with node-feature-discovery labels and
-    exposes each stick over TCP. zigbee2mqtt and zwave-js-ui then reach them
-    through coredns and can schedule anywhere. If one of them cannot see its
-    adapter, suspect ser2net placement or the TCP path before suspecting the
-    radio.
 
     Platform: cert-manager, traefik, coredns, external-dns, cilium, pihole,
     tailscale, reloader, vault-secrets-operator, longhorn,
     local-path-storage, node-feature-discovery, descheduler, goldilocks,
     datadog, actions-runner, workflows, kagent (you).
     Also klipper and fluidd for an Ender 5 and Ender 3, paperless-ngx,
-    obsidian, ser2net, http-to-mqtt, mailgun-to-paperless-ngx,
+    obsidian, http-to-mqtt, mailgun-to-paperless-ngx,
     network-optimizer.
 
     ## Conventions every app here follows
