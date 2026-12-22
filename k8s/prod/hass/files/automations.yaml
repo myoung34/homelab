@@ -103,9 +103,8 @@
 # Night routine at midnight: turn off all outside lights and make sure the
 # garage door (ratgdo) is closed. If it isn't closed 2 minutes after asking,
 # push an alert: likely an obstruction, or the ratgdo is offline.
-# id kept from the old "Deck Lights Off At Midnight" so HA keeps one entity.
 - alias: Night Routine At Midnight
-  id: deck_lights_off_at_midnight
+  id: night_routine_at_midnight
   trigger:
     - platform: time
       at: "00:00:00"
