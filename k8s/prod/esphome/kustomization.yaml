@@ -6,6 +6,7 @@ resources:
   - namespace.yaml
   - vault.yaml
   - esphome.yaml
+  - builder.yaml
   - tailscale.yaml
 
 configMapGenerator:

@@ -98,7 +98,7 @@ spec:
         - mountPath: /secrets
           name: secrets
         - mountPath: /config
-          name: tmp-config
+          name: config
       dnsPolicy: ClusterFirstWithHostNet
       enableServiceLinks: true
       hostNetwork: true
@@ -119,7 +119,7 @@ spec:
         name: copy
         volumeMounts:
         - mountPath: /config
-          name: tmp-config
+          name: config
         - mountPath: /configs/
           name: configmap
         - mountPath: /etc/secrets
@@ -133,5 +133,24 @@ spec:
       - name: secrets
         secret:
           secretName: esphome #pragma: allowlist secret
-      - emptyDir: {}
-        name: tmp-config
+      - name: config
+        persistentVolumeClaim:
+          claimName: esphome-config
+---
+# Holds the peer-link identity and build-server pairing
+# (.device-builder-peer-link-key.bin, .offloader_pairings.json). On an
+# emptyDir every restart minted a new identity, and esphome-builder only
+# ever accepts one pairing. Replicated for the same drain reason as
+# mosquitto-data.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: esphome-config
+  namespace: esphome
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: longhorn
