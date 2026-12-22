@@ -117,6 +117,20 @@
       "groupName": "talos"
     },
     {
+      "description": "Each Talos minor supports Kubernetes only up to its DefaultKubernetesVersion minor (e.g. Talos 1.14 -> k8s 1.37), so a k8s minor lands by hand with the Talos minor bump (terraform/talos/AGENTS.md step 2). Patches still flow",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDepNames": [
+        "kubernetes/kubernetes"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor"
+      ],
+      "enabled": false
+    },
+    {
       "description": "A new workflow pinned to an older action re-proposes a bump whose title matches an already-merged PR (e.g. #2516 then #2526); without this Renovate disables automerge on the repeat",
       "matchManagers": [
         "github-actions"
