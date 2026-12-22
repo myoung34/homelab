@@ -48,12 +48,14 @@ resource "datadog_monitor" "cpu_saturated" {
   draft_status         = "published"
   evaluation_delay     = 0
   include_tags         = true
-  message              = "{{host.name}} 5-min load per core averaged {{value}} over 30m.\nOn the 4-core Pis this means runnable tasks are queuing: exec probes (4s timeouts) start failing and pods crash-loop. Check `talosctl -n <node> read /proc/pressure/cpu` and `kubectl top pods -A --sort-by=cpu` for the node.\n@slack-ops"
+  message              = "{{host.name}} 5-min load per core averaged {{value}} over 2h.\nOn the 4-core Pis this means runnable tasks are queuing: exec probes (4s timeouts) start failing and pods crash-loop. Check `talosctl -n <node> read /proc/pressure/cpu` and `kubectl top pods -A --sort-by=cpu` for the node.\n@slack-ops"
   name                 = "CPU saturated on {{host.name}}"
   new_group_delay      = 0
   notify_audit         = false
   notify_no_data       = false
-  query                = "avg(last_30m):avg:system.load.norm.5{*} by {host} > 4"
+  # 2h, clear at 2: 30m/clear-at-3 flapped hourly on cluster23 (15 triggers
+  # in 14d). Short bursts that hurt pods are caught by pod_restart_looping.
+  query                = "avg(last_2h):avg:system.load.norm.5{*} by {host} > 4"
   renotify_interval    = 720
   renotify_occurrences = 0
   require_full_window  = false
@@ -62,7 +64,7 @@ resource "datadog_monitor" "cpu_saturated" {
   type                 = "query alert"
   monitor_thresholds {
     critical          = "4"
-    critical_recovery = "3"
+    critical_recovery = "2"
   }
 }
 
@@ -272,12 +274,13 @@ resource "datadog_monitor" "argocd_app_unhealthy" {
   draft_status         = "published"
   evaluation_delay     = 0
   include_tags         = true
-  message              = "ArgoCD app {{name.name}} has been {{health_status.name}} for 30m.\n`kubectl get application -n argocd {{name.name}} -o jsonpath='{.status.health}{.status.conditions}'`. Unknown with `context deadline exceeded` on a CRD means the application-controller is CPU-starved (see the CPU saturated monitor).\nmax across hosts on purpose: the argocd check runs on every node agent, so sum would count each app ~10x.\n@slack-ops"
+  message              = "ArgoCD app {{name.name}} has been {{health_status.name}} for 1h.\nAlready Healthy when you look = slow rollout, ignore.\n`kubectl get application -n argocd {{name.name}} -o jsonpath='{.status.health}{.status.conditions}'`. Unknown with `context deadline exceeded` on a CRD means the application-controller is CPU-starved (see the CPU saturated monitor).\n@slack-ops"
   name                 = "ArgoCD app {{name.name}} is {{health_status.name}}"
   new_group_delay      = 0
   notify_audit         = false
   notify_no_data       = false
-  query                = "min(last_30m):max:argocd.app_controller.app.info{!health_status:healthy} by {name,health_status} >= 1"
+  # 1h: a Datadog chart bump rolls 10 agents and sat at ~30m progressing.
+  query                = "min(last_1h):max:argocd.app_controller.app.info{!health_status:healthy} by {name,health_status} >= 1"
   renotify_interval    = 720
   renotify_occurrences = 0
   require_full_window  = true
@@ -375,5 +378,74 @@ resource "datadog_monitor" "synology_login_event" {
   type                 = "log alert"
   monitor_thresholds {
     critical = "0"
+  }
+}
+
+resource "datadog_monitor" "unifi_logs_stopped_arriving_in_datadog" {
+  draft_status           = "published"
+  enable_logs_sample     = false
+  evaluation_delay       = 0
+  groupby_simple_monitor = false
+  include_tags           = true
+  message                = "No `service:unifi` logs for 30m. UniFi syslog -> fluent-bit :5044 (Nomad on bigNASty, nomad/fluentbit.hcl) -> Datadog. Check `nomad job status fluent-bit`, then the UDM's remote syslog setting.\nLog-based monitors on this stream are blind until it's back.\n@slack-ops"
+  name                   = "UniFi logs stopped arriving in Datadog"
+  new_group_delay        = 0
+  notify_audit           = false
+  notify_no_data         = false
+  query                  = "logs(\"service:unifi\").index(\"*\").rollup(\"count\").last(\"30m\") < 1"
+  renotify_interval      = 240
+  renotify_occurrences   = 0
+  require_full_window    = false
+  tags                   = ["component:logging", "team:homelab"]
+  timeout_h              = 0
+  type                   = "log alert"
+  monitor_thresholds {
+    critical = "1"
+  }
+}
+
+resource "datadog_monitor" "bignasty_log_file_logs_stopped_arriving_in_datadog" {
+  draft_status           = "published"
+  enable_logs_sample     = false
+  evaluation_delay       = 0
+  groupby_simple_monitor = false
+  include_tags           = true
+  message                = "No `host:bigNASty filename:*` logs for 1h. Datadog agent on bigNASty (nomad/datadog.hcl) tailing /var/log. Check `nomad job status datadog`.\nLog-based monitors on this stream are blind until it's back.\n@slack-ops"
+  name                   = "bigNASty log file logs stopped arriving in Datadog"
+  new_group_delay        = 0
+  notify_audit           = false
+  notify_no_data         = false
+  query                  = "logs(\"host:bigNASty filename:*\").index(\"*\").rollup(\"count\").last(\"1h\") < 1"
+  renotify_interval      = 240
+  renotify_occurrences   = 0
+  require_full_window    = false
+  tags                   = ["component:logging", "team:homelab"]
+  timeout_h              = 0
+  type                   = "log alert"
+  monitor_thresholds {
+    critical = "1"
+  }
+}
+
+resource "datadog_monitor" "kubernetes_container_logs_stopped_arriving_in_datadog" {
+  draft_status           = "published"
+  enable_logs_sample     = false
+  evaluation_delay       = 0
+  groupby_simple_monitor = false
+  include_tags           = true
+  message                = "No `kube_namespace:*` logs for 30m. Datadog agent DaemonSet (k8s/prod/datadog). Check `kubectl -n datadog get pods` and `agent status` on one of them.\nLog-based monitors on this stream are blind until it's back.\n@slack-ops"
+  name                   = "Kubernetes container logs stopped arriving in Datadog"
+  new_group_delay        = 0
+  notify_audit           = false
+  notify_no_data         = false
+  query                  = "logs(\"kube_namespace:*\").index(\"*\").rollup(\"count\").last(\"30m\") < 1"
+  renotify_interval      = 240
+  renotify_occurrences   = 0
+  require_full_window    = false
+  tags                   = ["component:logging", "team:homelab"]
+  timeout_h              = 0
+  type                   = "log alert"
+  monitor_thresholds {
+    critical = "1"
   }
 }

@@ -84,6 +84,21 @@ import {
 }
 
 import {
+  to = datadog_monitor.unifi_logs_stopped_arriving_in_datadog
+  id = "349266688"
+}
+
+import {
+  to = datadog_monitor.bignasty_log_file_logs_stopped_arriving_in_datadog
+  id = "349266692"
+}
+
+import {
+  to = datadog_monitor.kubernetes_container_logs_stopped_arriving_in_datadog
+  id = "349266694"
+}
+
+import {
   to = datadog_logs_custom_pipeline.k8s_stderr_level_remap
   id = "I4Zc60CdSFWBNhk9IaX3Cw"
 }
