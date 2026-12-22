@@ -53,6 +53,11 @@ spec:
       - env:
         - name: ESPHOME_DASHBOARD_USE_PING
           value: "true"
+        # Peer-link receiver port for the remote-build offload feature.
+        # device-builder already defaults to 6055; set it explicitly anyway
+        # so the port is visible in this manifest.
+        - name: ESPHOME_REMOTE_BUILD_PORT
+          value: "6055"
         image: "esphome/esphome:2026.12.2"
         imagePullPolicy: IfNotPresent
         livenessProbe:
@@ -101,7 +106,13 @@ spec:
           name: tmp-config
       dnsPolicy: ClusterFirstWithHostNet
       enableServiceLinks: true
+      # ESPHome remote-build build node. The dashboard serves a peer-link
+      # receiver on :6055 (hostNetwork, so that's the node IP 192.168.1.32)
+      # that other dashboards pair with to offload compiles. Pin to cluster41:
+      # the only amd64 node (Ryzen 5 5500); the Pis are the slow builders.
       hostNetwork: true
+      nodeSelector:
+        kubernetes.io/hostname: cluster41
       initContainers:
       - command:
         - /bin/sh
