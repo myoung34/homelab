@@ -1,0 +1,222 @@
+# Hermes Agent (NousResearch/hermes-agent) as an always-on watcher bot:
+# estate sales nearby, flight prices for upcoming trips, retail sales on
+# watch-listed items. One Deployment running `gateway run` - Hermes'
+# built-in cron scheduler + Slack gateway (Socket Mode) - pointed at a
+# local model.
+#
+# Image: nousresearch/hermes-agent, multi-arch (amd64 + arm64 on Docker
+# Hub), pinned by tag; Renovate's docker manager tracks it like every
+# other image here. Pinned at v1.0.8, published 2026-12-20 (GitHub
+# release v1.0.8 and the Docker Hub tag v1.0.8 carry the same number).
+#
+# Model: LFM2.5-24B on ollama-general (k8s/prod/ollama/general.yaml,
+# cluster41's RTX 2070 SUPER) - the same model general-agent runs. Hermes
+# reaches Ollama through its "custom" OpenAI-compatible provider; see the
+# configmap below.
+#
+# Secrets: SLACK_BOT_TOKEN / SLACK_APP_TOKEN / SLACK_ALLOWED_USERS come
+# from Vault (KV v2 path hermes-slack), same pattern as kagent-slack in
+# k8s/prod/kagent/vault.yaml. The gateway's own API_SERVER_KEY is
+# generated inside the container on first boot and persisted on the PVC
+# (docker/stage2-hook.sh at v1.0.8 generates a >=16-char key when the
+# container environment doesn't carry one).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: hermes
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hermes-data
+spec:
+  accessModes: [ReadWriteOnce]
+  # Same class orca-server uses: 3 replicas. This volume holds the state
+  # that is the point of running Hermes at all - sessions, memories,
+  # skills, cron job definitions - so unlike the Ollama caches it is not
+  # re-pullable.
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: hermes-slack
+# Placeholder strings so a first sync renders before the Vault entries
+# exist. Once Vault has hermes-slack, the VaultStaticSecret below owns
+# this Secret and overwrites the placeholders.
+stringData:
+  SLACK_BOT_TOKEN: replace-me
+  SLACK_APP_TOKEN: replace-me
+  SLACK_ALLOWED_USERS: ""
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: hermes-slack
+spec:
+  vaultAuthRef: hermes-slack
+  mount: secret/
+  type: kv-v2
+  path: hermes-slack
+  refreshAfter: 60s
+  destination:
+    create: true
+    name: hermes-slack
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: hermes-slack
+spec:
+  method: kubernetes
+  mount: kubernetes
+  kubernetes:
+    role: hermes-slack
+    serviceAccount: default
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hermes
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hermes
+spec:
+  ports:
+  - name: api
+    port: 8642
+    protocol: TCP
+    targetPort: api
+  selector:
+    app: hermes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hermes
+  annotations:
+    secret.reloader.stakater.com/reload: hermes-slack
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: hermes
+  template:
+    metadata:
+      labels:
+        app: hermes
+    spec:
+      serviceAccountName: hermes
+      automountServiceAccountToken: false
+      # The container starts as root on purpose: the image's s6-overlay
+      # stage2 hook (docker/stage2-hook.sh) does the HERMES_UID/GID remap
+      # and chowns /opt/data before the supervised services drop to the
+      # hermes user. Upstream is explicit about not using --user here.
+      # With HERMES_UID=10000 set below, the hermes user keeps the image
+      # default UID, which Longhorn doesn't care about.
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: hermes
+        image: nousresearch/hermes-agent:v1.0.8
+        command: ["gateway", "run"]
+        env:
+        # Explicit so a future image changing its default hermes UID does
+        # not silently change volume ownership semantics.
+        - name: HERMES_UID
+          value: "10000"
+        - name: HERMES_GID
+          value: "10000"
+        # SLACK_BOT_TOKEN, SLACK_APP_TOKEN, SLACK_ALLOWED_USERS - the
+        # names upstream's Slack gateway reads (apps/docs/content/en/
+        # user-guide/messaging/slack.md at v1.0.8).
+        envFrom:
+        - secretRef:
+            name: hermes-slack
+        ports:
+        - name: api
+          containerPort: 8642
+          protocol: TCP
+        # Upstream's guidance for a gateway without browser tools: 1GB
+        # minimum, 2-4GB recommended (apps/docs/content/en/user-guide/
+        # docker.md at v1.0.8, "Resource limits").
+        resources:
+          requests:
+            cpu: 100m
+            memory: 1Gi
+          limits:
+            memory: 2Gi
+        readinessProbe:
+          tcpSocket:
+            port: api
+          periodSeconds: 10
+          failureThreshold: 3
+        startupProbe:
+          tcpSocket:
+            port: api
+          periodSeconds: 5
+          failureThreshold: 60
+        volumeMounts:
+        - name: data
+          mountPath: /opt/data
+        # Model config: the stage2 hook seeds /opt/data/config.yaml from
+        # the image's cli-config.yaml.example on first boot, then the
+        # file would be immutable from git's point of view. Mounting the
+        # ConfigMap over it wins instead - the seeded copy is just ignored.
+        - name: config
+          mountPath: /opt/data/config.yaml
+          subPath: config.yaml
+          readOnly: true
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: hermes-data
+      - name: config
+        configMap:
+          name: hermes-config
+---
+# Hermes' model config, mounted at /opt/data/config.yaml.
+#
+# "custom" is the provider alias for any OpenAI-compatible endpoint -
+# upstream maps "ollama", "vllm" and "llamacpp" to it (cli-config.yaml.
+# example at v1.0.8). The OpenAI client insists on an API key even when
+# the server ignores it, so the key is a dummy - same trick as
+# k8s/prod/kagent/modelconfig-qwen.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hermes-config
+data:
+  config.yaml: |
+    model:
+      default: "lfm2.5-24b:agent"
+      provider: "custom"
+      base_url: "http://ollama-general.ollama.svc.cluster.local:11434/v1"
+      api_key: "ollama-ignores-keys"  # pragma: allowlist secret
+---
+# Tailnet access to the gateway's API server / health endpoint (port
+# 8642), same pattern as kagent's Ingress in k8s/prod/kagent/
+# tailscale.yaml. The Slack path needs no ingress - Socket Mode dials
+# out.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hermes
+spec:
+  defaultBackend:
+    service:
+      name: hermes
+      port:
+        number: 8642
+  ingressClassName: tailscale
+  tls:
+  - hosts:
+    - hermes
