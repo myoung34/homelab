@@ -14,11 +14,10 @@ misconfigurations:
       - k8s/prod/esphome/esphome.yaml
       - k8s/prod/zigbee2mqtt/zigbee2mqtt.yaml
       - k8s/prod/zigbee2mqtt-upstairs/zigbee2mqtt.yaml
-      - k8s/prod/ser2net/ser2net-zwave.yaml
       - k8s/prod/klipper/enderbig.yaml
       - k8s/prod/klipper/enderleft.yaml
       - k8s/prod/klipper/enderright.yaml
-    statement: Privileged for host USB/serial/Bluetooth devices (Zigbee, Z-Wave, BLE, printer MCUs).
+    statement: Privileged for host USB/serial/Bluetooth devices (Zigbee, BLE, printer MCUs).
   - id: KSV-0017
     paths:
       - k8s/prod/amdgpu-device-plugin/daemonset.yaml

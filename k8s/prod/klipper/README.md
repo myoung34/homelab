@@ -32,7 +32,7 @@ that printer's MCU plugged in via USB. The UI lives in `k8s/prod/fluidd`.
 the node exposing that USB serial. NFD's usb `deviceClassWhitelist` already
 includes class `02` (CDC), so no worker config change is needed. Don't add
 `serial` to `deviceLabelFields` instead — that renames every existing `usb-*`
-label and breaks the zooz/zwave affinities in ser2net.
+label and breaks any affinity keyed on one.
 
 Verify after sync:
 

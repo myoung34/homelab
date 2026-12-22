@@ -18,7 +18,6 @@ resources:
   - storageclass-static.yaml
   - zigbee2mqtt.yaml
   - zigbee2mqtt-upstairs.yaml
-  - zwave-js-ui.yaml
   - hass.yaml
   - paperless.yaml
   - network-optimizer.yaml
