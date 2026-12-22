@@ -100,9 +100,11 @@
         entity_id:
           - switch.master-1
           - switch.master-2
-# Turn off all outside lights at midnight
-- alias: Deck Lights Off At Midnight
-  id: deck_lights_off_at_midnight
+# Night routine at midnight: turn off all outside lights and make sure the
+# garage door (ratgdo) is closed. If it isn't closed 2 minutes after asking,
+# push an alert: likely an obstruction, or the ratgdo is offline.
+- alias: Night Routine At Midnight
+  id: night_routine_at_midnight
   trigger:
     - platform: time
       at: "00:00:00"
@@ -122,6 +124,37 @@
           # trigger is skipped, so make sure these go off at midnight.
           - switch.master-1
           - switch.master-2
+    - if:
+        - condition: not
+          conditions:
+            - condition: state
+              entity_id: cover.garage_garage_door_door
+              state: closed
+      then:
+        - service: cover.close_cover
+          target:
+            entity_id: cover.garage_garage_door_door
+        - wait_template: "{{ is_state('cover.garage_garage_door_door', 'closed') }}"
+          timeout:
+            minutes: 2
+        - if:
+            - condition: template
+              value_template: "{{ not wait.completed }}"
+          then:
+            - variables:
+                msg: >
+                  🚨 Garage door did not close at midnight
+                  (state: {{ states('cover.garage_garage_door_door') }},
+                  obstruction: {{ states('binary_sensor.garage_garage_door_obstruction') }})
+            - service: rest_command.slack_notify
+              data:
+                message: "{{ msg }}"
+            - service: notify.mobile_app_pixel_11
+              data:
+                message: "{{ msg }}"
+                data:
+                  ttl: 0
+                  priority: high
 # Turn on the night lights once it's dark at both the front door and the upstairs deck
 - alias: Night Lights On When Dark
   id: night_lights_on_when_dark
