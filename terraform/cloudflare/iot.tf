@@ -109,3 +109,11 @@ resource "cloudflare_dns_record" "dnd_lights" {
   type    = "A"
   ttl     = "3600"
 }
+
+resource "cloudflare_dns_record" "garage_door" {
+  zone_id = local.marcyoung_us_zone_id
+  name    = "garage-door.iot.marcyoung.us"
+  content = "192.168.4.220"
+  type    = "A"
+  ttl     = "3600"
+}
