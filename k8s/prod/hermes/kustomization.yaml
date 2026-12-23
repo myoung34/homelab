@@ -19,3 +19,11 @@ configMapGenerator:
     files:
       - profiles/default/config.yaml
       - profiles/default/SOUL.md
+  - name: hermes-profile-homelab
+    files:
+      - profiles/homelab/config.yaml
+      - profiles/homelab/SOUL.md
+  - name: hermes-skills-homelab
+    files:
+      - homelab-pull-requests=skills/homelab/homelab-pull-requests/SKILL.md
+      - homelab-repo-files=skills/homelab/homelab-repo-files/SKILL.md

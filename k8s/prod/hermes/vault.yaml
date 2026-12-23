@@ -32,9 +32,11 @@ spec:
     name: hermes-slack
 ---
 # Datadog's MCP server takes the API key and the application key as two
-# headers (k8s/prod/hermes/profiles/*/config.yaml). secret/datadog names the
-# application key app-key-secret, so rename it here and drop the rest of
-# that path's keys.
+# headers (profiles/{homelab,printer}/config.yaml). A profile resolves
+# ${VAR}s only from its own .env, never the pod environment, so this
+# renders one key, profile.env, mounted as each role profile's .env.
+# secret/datadog names the application key app-key-secret; every other key
+# at that path is dropped.
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret
 metadata:
@@ -52,10 +54,10 @@ spec:
       excludeRaw: true
       excludes: [".*"]
       templates:
-        DD_API_KEY:
-          text: '{{- get .Secrets "DD_API_KEY" -}}'
-        DD_APPLICATION_KEY:
-          text: '{{- get .Secrets "app-key-secret" -}}'
+        profile.env:
+          text: |
+            DD_API_KEY={{ get .Secrets "DD_API_KEY" }}
+            DD_APPLICATION_KEY={{ get .Secrets "app-key-secret" }}
 ---
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret

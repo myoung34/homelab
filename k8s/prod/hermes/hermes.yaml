@@ -48,7 +48,7 @@ kind: Deployment
 metadata:
   name: hermes
   annotations:
-    configmap.reloader.stakater.com/reload: hermes-profile-default,hermes-profile-homelab,hermes-profile-printer
+    configmap.reloader.stakater.com/reload: hermes-profile-default,hermes-profile-homelab,hermes-profile-printer,hermes-skills-homelab,hermes-skills-printer,agent-memory
     secret.reloader.stakater.com/reload: hermes-slack,hermes-datadog
 spec:
   replicas: 1
@@ -75,6 +75,26 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+      # kubelet creates subPath mount points as root. Create the role
+      # profiles' homes (on the PVC) and every profile's scratch dir (the
+      # work emptyDir) first, owned by the hermes user (HERMES_UID below),
+      # so Hermes can write state.db, sessions and repo downloads there.
+      initContainers:
+      - name: prepare-dirs
+        image: nousresearch/hermes-agent:v1.0.8
+        command:
+        - sh
+        - -c
+        - |
+          set -eu
+          for p in homelab printer; do mkdir -p /opt/data/profiles/$p; done
+          for p in default homelab printer; do mkdir -p /opt/hermes-work/$p; done
+          chown 10000:10000 /opt/data/profiles /opt/data/profiles/* /opt/hermes-work /opt/hermes-work/*
+        volumeMounts:
+        - name: data
+          mountPath: /opt/data
+        - name: work
+          mountPath: /opt/hermes-work
       containers:
       - name: hermes
         image: nousresearch/hermes-agent:v1.1.0
@@ -108,9 +128,6 @@ spec:
         envFrom:
         - secretRef:
             name: hermes-slack
-        # DD_API_KEY / DD_APPLICATION_KEY for the Datadog MCP server.
-        - secretRef:
-            name: hermes-datadog
         ports:
         - name: api
           containerPort: 8642
@@ -150,11 +167,34 @@ spec:
           mountPath: /opt/data/SOUL.md
           subPath: SOUL.md
           readOnly: true
-        # Every profile's terminal.cwd. Hermes loads AGENTS.md from the
-        # working directory at session start. A plain ConfigMap volume, so
-        # kubelet updates it in place after each hourly sync.
+        - name: profile-homelab
+          mountPath: /opt/data/profiles/homelab/config.yaml
+          subPath: config.yaml
+          readOnly: true
+        - name: profile-homelab
+          mountPath: /opt/data/profiles/homelab/SOUL.md
+          subPath: SOUL.md
+          readOnly: true
+        - name: hermes-datadog
+          mountPath: /opt/data/profiles/homelab/.env
+          subPath: profile.env
+          readOnly: true
+        - name: skills-homelab
+          mountPath: /opt/hermes-skills/homelab
+          readOnly: true
+        # Scratch dirs, each profile's terminal.cwd. Hermes loads AGENTS.md
+        # (Mark's Obsidian "shared" note) from the working directory at
+        # session start. subPath, so the reloader annotation restarts the
+        # pod when the hourly sync changes the note.
+        - name: work
+          mountPath: /opt/hermes-work
         - name: agent-memory
-          mountPath: /opt/hermes-context
+          mountPath: /opt/hermes-work/default/AGENTS.md
+          subPath: AGENTS.md
+          readOnly: true
+        - name: agent-memory
+          mountPath: /opt/hermes-work/homelab/AGENTS.md
+          subPath: AGENTS.md
           readOnly: true
         - name: kubectl
           mountPath: /opt/tools/kubectl
@@ -172,6 +212,23 @@ spec:
       - name: profile-default
         configMap:
           name: hermes-profile-default
+      - name: profile-homelab
+        configMap:
+          name: hermes-profile-homelab
+      - name: skills-homelab
+        configMap:
+          name: hermes-skills-homelab
+          items:
+          - key: homelab-pull-requests
+            path: homelab-pull-requests/SKILL.md
+          - key: homelab-repo-files
+            path: homelab-repo-files/SKILL.md
+      # DD_API_KEY / DD_APPLICATION_KEY as a dotenv file (vault.yaml).
+      - name: hermes-datadog
+        secret:
+          secretName: hermes-datadog  # pragma: allowlist secret
+      - name: work
+        emptyDir: {}
       # Mark's Obsidian "shared" note (agent-memory.yaml). Optional so the
       # pod starts before the CronJob's first run.
       - name: agent-memory

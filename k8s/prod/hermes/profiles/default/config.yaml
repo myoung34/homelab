@@ -25,7 +25,7 @@ auxiliary:
 
 # AGENTS.md here is Mark's Obsidian "shared" note (agent-memory.yaml).
 terminal:
-  cwd: /opt/hermes-context
+  cwd: /opt/hermes-work/default
 
 # No shell, code, file or browser tools: the pod holds the read-only
 # cluster token and Talos config for the homelab/printer profiles, and the
