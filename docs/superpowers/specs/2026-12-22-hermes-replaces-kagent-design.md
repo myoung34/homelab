@@ -30,7 +30,7 @@ through skills and per-role prompts kept in git.
 
 - A model router that picks a model without the agent's judgment. Hermes
   has none; LFM decides when to delegate.
-- Vision or OCR of Slack images in v1 (see Open questions).
+- Vision or OCR of Slack images in v1 (see Decisions).
 - New capabilities beyond what kagent's three agents do today.
 
 ## Anti-goals (failure even if it works)
@@ -190,10 +190,9 @@ directory, which Hermes loads at session start
 - How a delegated profile's terminal working directory is set, so its
   `AGENTS.md` loads.
 
-## Open questions
+## Decisions
 
-1. Slack images: kagent OCRs uploaded images with tesseract
-   (`images/kagent-adk`). Hermes would need a vision model for that, and
-   there isn't one loaded. Is dropping OCR in v1 acceptable?
-2. The kagent UI and its chat history in the bigNASty database: anything
-   worth exporting before the database is dropped?
+1. Slack images: text only in v1. Hermes drops kagent's tesseract OCR
+   (`images/kagent-adk`); revisit vision once the text setup is tuned.
+2. kagent history: nothing to export. The kagent UI chat history and its
+   database on bigNASty are dropped at cleanup.
