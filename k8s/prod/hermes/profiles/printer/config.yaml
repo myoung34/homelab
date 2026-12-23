@@ -1,0 +1,78 @@
+# printer profile: reached only as a delegated subagent of the default
+# (Slack) profile via profile_routes. Mounted read-only at
+# /opt/data/profiles/printer/config.yaml. Prompt in SOUL.md, procedures in
+# skills/printer/, plus the homelab PR skills for k8s/prod/klipper PRs.
+_config_version: 60
+
+# qwen on the R9700 (k8s/prod/ollama/ollama.yaml, 131k context).
+model:
+  default: "qwen4:agent"
+  provider: "custom"
+  base_url: "http://ollama.ollama.svc.cluster.local:11434/v1"
+  api_key: "ollama-ignores-keys"  # pragma: allowlist secret
+
+# Compaction on LFM, so summaries don't queue behind qwen work.
+auxiliary:
+  compression:
+    model: "lfm2.5-24b:agent"
+    base_url: "http://ollama-general.ollama.svc.cluster.local:11434/v1"
+    api_key: "ollama-ignores-keys"  # pragma: allowlist secret
+
+# Writable scratch dir (emptyDir) holding Mark's notes as AGENTS.md.
+terminal:
+  cwd: /opt/hermes-work/printer
+
+# No bot of its own: only the default profile talks to Slack.
+platforms:
+  slack:
+    enabled: false
+  api_server:
+    enabled: false
+
+# curl (Moonraker) and kubectl (read-only) run in the terminal. No vision model
+# is loaded, so no image tools.
+agent:
+  disabled_toolsets:
+    - browser
+    - computer_use
+    - image_gen
+    - tts
+    - vision
+
+skills:
+  external_dirs:
+    - /opt/hermes-skills/printer
+    - /opt/hermes-skills/homelab
+
+# Same tools printer-agent had (k8s/prod/kagent/printer-agent.yaml).
+# Datadog's keys come from this profile's own .env (hermes-datadog,
+# vault.yaml): a profile's ${VAR}s never resolve from the pod environment.
+mcp_servers:
+  aperture:
+    url: "http://aperture.hermes.svc.cluster.local/v1/mcp"
+    tools:
+      include:
+        - aperture_web_search
+        - aperture_web_fetch
+        - GitHub_get_file_contents
+        - GitHub_list_commits
+        - GitHub_get_commit
+        - GitHub_search_code
+        - GitHub_create_branch
+        - GitHub_push_files
+        - GitHub_create_or_update_file
+        - GitHub_create_pull_request
+        - GitHub_update_pull_request
+        - GitHub_list_pull_requests
+        - GitHub_pull_request_read
+  datadog:
+    url: "https://mcp.datadoghq.com/v1/mcp"
+    headers:
+      DD_API_KEY: "${DD_API_KEY}"
+      DD_APPLICATION_KEY: "${DD_APPLICATION_KEY}"
+    tools:
+      include:
+        - search_datadog_logs
+        - analyze_datadog_logs
+        - list_datadog_skills
+        - load_datadog_skill

@@ -182,6 +182,21 @@ spec:
         - name: skills-homelab
           mountPath: /opt/hermes-skills/homelab
           readOnly: true
+        - name: profile-printer
+          mountPath: /opt/data/profiles/printer/config.yaml
+          subPath: config.yaml
+          readOnly: true
+        - name: profile-printer
+          mountPath: /opt/data/profiles/printer/SOUL.md
+          subPath: SOUL.md
+          readOnly: true
+        - name: hermes-datadog
+          mountPath: /opt/data/profiles/printer/.env
+          subPath: profile.env
+          readOnly: true
+        - name: skills-printer
+          mountPath: /opt/hermes-skills/printer
+          readOnly: true
         # Scratch dirs, each profile's terminal.cwd. Hermes loads AGENTS.md
         # (Mark's Obsidian "shared" note) from the working directory at
         # session start. subPath, so the reloader annotation restarts the
@@ -194,6 +209,10 @@ spec:
           readOnly: true
         - name: agent-memory
           mountPath: /opt/hermes-work/homelab/AGENTS.md
+          subPath: AGENTS.md
+          readOnly: true
+        - name: agent-memory
+          mountPath: /opt/hermes-work/printer/AGENTS.md
           subPath: AGENTS.md
           readOnly: true
         - name: kubectl
@@ -223,6 +242,17 @@ spec:
             path: homelab-pull-requests/SKILL.md
           - key: homelab-repo-files
             path: homelab-repo-files/SKILL.md
+      - name: profile-printer
+        configMap:
+          name: hermes-profile-printer
+      - name: skills-printer
+        configMap:
+          name: hermes-skills-printer
+          items:
+          - key: printer-query
+            path: printer-query/SKILL.md
+          - key: printer-changes
+            path: printer-changes/SKILL.md
       # DD_API_KEY / DD_APPLICATION_KEY as a dotenv file (vault.yaml).
       - name: hermes-datadog
         secret:

@@ -27,3 +27,11 @@ configMapGenerator:
     files:
       - homelab-pull-requests=skills/homelab/homelab-pull-requests/SKILL.md
       - homelab-repo-files=skills/homelab/homelab-repo-files/SKILL.md
+  - name: hermes-profile-printer
+    files:
+      - profiles/printer/config.yaml
+      - profiles/printer/SOUL.md
+  - name: hermes-skills-printer
+    files:
+      - printer-query=skills/printer/printer-query/SKILL.md
+      - printer-changes=skills/printer/printer-changes/SKILL.md
