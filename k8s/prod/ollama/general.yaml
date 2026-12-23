@@ -76,19 +76,20 @@ spec:
         # Builds lfm2.5-24b:agent: the hf.co model (its chat template and
         # stops passed tool-calling and thinking tests as-is) plus Liquid's
         # recommended sampling (temperature 0.1, top_k 50, repetition
-        # penalty 1.05), 48k context, num_batch 2048 and use_mmap false.
+        # penalty 1.05), 64k context, num_batch 2048 and use_mmap false.
         # Measured on this card (q4_0 KV, 7k / 18k-token prompts, tok/s
         # reading / generating, 2026-10-14):
         #   64k, batch  512, mmap:     586 / 81, 581 / 77   84% GPU (was)
         #   64k, batch 1024, no mmap:  945 / 79, 912 / 74   82% GPU
-        #   64k, batch 2048, no mmap: 1200 / 71, 1237 / 70  78% GPU
+        #   64k, batch 2048, no mmap: 1200 / 71, 1237 / 70  78% GPU <- chosen
         #   48k, batch 1024, no mmap: 1028 / 81, 992 / 77   84% GPU
-        #   48k, batch 2048, no mmap: 1312 / 78, 1346 / 73  80% GPU <- chosen
+        #   48k, batch 2048, no mmap: 1312 / 78, 1346 / 73  80% GPU (was)
         # It never fits 100% on the card; the rest of the experts run on
         # the CPU. Bigger batches cut the number of passes over those
         # CPU-side experts during prompt reading (2.3x at 2048) for a few
-        # percent of generation. 48k still fits an agent's ~20k tokens of
-        # tools plus a conversation.
+        # percent of generation. 64k, not 48k: Hermes (k8s/prod/hermes)
+        # refuses any window under 64,000 tokens; ~9% slower for everyone
+        # on this model, and the agents get more room.
         #
         # use_mmap false: with mmap the CPU-side experts sit in page cache,
         # and when the node is short on RAM the kernel evicts them and
@@ -107,7 +108,7 @@ spec:
           ollama pull hf.co/unsloth/LFM2.5-24B-A2B-Preview-GGUF:UD-IQ2_XXS
           cat > /tmp/Modelfile.lfm <<'EOF'
           FROM hf.co/unsloth/LFM2.5-24B-A2B-Preview-GGUF:UD-IQ2_XXS
-          PARAMETER num_ctx 49152
+          PARAMETER num_ctx 65536
           PARAMETER num_batch 2048
           PARAMETER use_mmap false
           PARAMETER temperature 0.1
@@ -158,7 +159,7 @@ spec:
         # Matches lfm2.5-24b:agent so bare-tag requests don't force a reload
         # at a different size.
         - name: OLLAMA_CONTEXT_LENGTH
-          value: "49152"
+          value: "65536"
         # 4-bit KV, server-wide. Set for bonsai (PrismML ships it with a
         # 4-bit cache); the LFM numbers above were measured with it too, and
         # LFM's cache is small anyway (10 attention layers: 180MiB at 32k)
@@ -191,7 +192,7 @@ spec:
           mountPath: /root/.ollama
         # Most of the model lives on the GPU; the CPU-side experts (~1.4GiB,
         # no mmap) plus buffers measured 2.25GiB pod memory loaded at 48k /
-        # batch 2048.
+        # batch 2048; 64k moves ~2% more of the model to the CPU.
         #
         # The memory limit is a fence, not a budget: ~2.3GiB steady state
         # plus checkpoints fits under it. If llama-server still
