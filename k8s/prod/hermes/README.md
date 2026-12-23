@@ -21,8 +21,9 @@ this estate otherwise wires by hand: a built-in cron scheduler with
 
 ## Before it does anything useful
 
-1. Vault: create the `hermes-slack` k8s auth role and write the four
-   keys at KV path `hermes-slack`. The pod won't start until that
+1. Vault: create the `hermes-slack` policy and k8s auth role (from the
+   repo root, `nomad/restore-vault-acl.sh` writes both from `vault.yaml`)
+   and write the four keys at KV path `hermes-slack`. The pod won't start until that
    Secret exists. `SLACK_HOME_CHANNEL` is a channel ID (`C...`); cron
    jobs with `--deliver slack` post there. The Slack app itself: follow
    upstream `slack.md` (Socket Mode, xapp- token).

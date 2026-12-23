@@ -15,8 +15,8 @@
 # configmap below.
 #
 # Slack: the bot/app credentials, allowed users and home channel
-# come from Vault (KV v2 path hermes-slack), same pattern as kagent in
-# k8s/prod/kagent/vault.yaml. The gateway's own API server key is
+# come from Vault (KV v2 path hermes-slack) via vault.yaml, same pattern
+# as k8s/prod/kagent/vault.yaml. The gateway's own API server key is
 # generated inside the container on first boot and persisted on the PVC
 # (docker/stage2-hook.sh at v1.0.8 generates a >=16-char key when the
 # container environment doesn't carry one); the API server starts
@@ -40,31 +40,6 @@ spec:
   resources:
     requests:
       storage: 5Gi
----
-apiVersion: secrets.hashicorp.com/v1beta1
-kind: VaultStaticSecret
-metadata:
-  name: hermes-slack
-spec:
-  vaultAuthRef: hermes-slack
-  mount: secret/
-  type: kv-v2
-  path: hermes-slack
-  refreshAfter: 60s
-  destination:
-    create: true
-    name: hermes-slack
----
-apiVersion: secrets.hashicorp.com/v1beta1
-kind: VaultAuth
-metadata:
-  name: hermes-slack
-spec:
-  method: kubernetes
-  mount: kubernetes
-  kubernetes:
-    role: hermes-slack
-    serviceAccount: default
 ---
 apiVersion: v1
 kind: ServiceAccount
