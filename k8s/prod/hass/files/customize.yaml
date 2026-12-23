@@ -1,1 +1,6 @@
-#todo
+# MEATER probes report % via esphome ble_client with no device_class, so the
+# Low Battery digest (matches device_class: battery) skipped them.
+sensor.ble_proxy_meater_1_meater_1_battery_level:
+  device_class: battery
+sensor.ble_proxy_meater_2_meater_2_battery_level:
+  device_class: battery
