@@ -89,7 +89,9 @@ spec:
           set -eu
           for p in homelab printer; do mkdir -p /opt/data/profiles/$p; done
           for p in default homelab printer; do mkdir -p /opt/hermes-work/$p; done
-          chown 10000:10000 /opt/data/profiles /opt/data/profiles/* /opt/hermes-work /opt/hermes-work/*
+          # /opt/data too: on a fresh or restored PVC it is root-owned
+          # until stage2 runs, and install-plugins (uid 10000) runs first.
+          chown 10000:10000 /opt/data /opt/data/profiles /opt/data/profiles/* /opt/hermes-work /opt/hermes-work/*
         volumeMounts:
         - name: data
           mountPath: /opt/data

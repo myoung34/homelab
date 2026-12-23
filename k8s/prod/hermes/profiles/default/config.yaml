@@ -6,6 +6,12 @@
 # read-only mount. Bump with the image.
 _config_version: 60
 
+# One gateway serves every profile. Set explicitly: with it unset and more
+# than one profile, Hermes writes it into this file at boot
+# (hermes_cli/gateway_multiplex_mode.py), which the read-only mount refuses.
+gateway:
+  multiplex_profiles: true
+
 # LFM on ollama-general (RTX 2070, 64k context). "custom" is the provider
 # alias for any OpenAI-compatible endpoint; the OpenAI client insists on a
 # key even when the server ignores it.
@@ -114,9 +120,10 @@ mcp_servers:
 
 # Hand homelab and printer work to those profiles (on qwen) as subagents.
 # The plugin is installed by hermes.yaml's install-plugins initContainer.
-# The list is also the allowlist. No default route, so a task that names
-# no profile runs as a plain subagent on LFM, without cluster or printer
-# access.
+# The list is also the allowlist. No default route: a task that names no
+# profile runs as a subagent on LFM with every tool this profile has,
+# including the terminal and GitHub, so SOUL.md requires a profile on
+# every homelab or printer delegation.
 plugins:
   enabled:
     - advanced-delegation

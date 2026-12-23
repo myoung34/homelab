@@ -142,6 +142,13 @@
         "digest"
       ],
       "recreateWhen": "always"
+    },
+    {
+      "description": "Hermes plugin commits run third-party code in a pod with cluster read and GitHub write tools; review each bump",
+      "matchDepNames": [
+        "NousResearch/hermes-official-plugins"
+      ],
+      "automerge": false
     }
   ],
   "customManagers": [
