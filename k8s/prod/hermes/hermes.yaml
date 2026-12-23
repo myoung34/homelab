@@ -150,6 +150,18 @@ spec:
           value: /opt/tools/kubectl/bin:/opt/talosctl:/opt/hermes/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
         - name: TALOSCONFIG
           value: /var/run/secrets/talos.dev/config
+        # Datadog MCP headers for the default profile, which resolves
+        # ${VAR}s from the pod env; role profiles read profile.env instead.
+        - name: DD_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: hermes-datadog
+              key: DD_API_KEY
+        - name: DD_APPLICATION_KEY
+          valueFrom:
+            secretKeyRef:
+              name: hermes-datadog
+              key: DD_APPLICATION_KEY
         # SLACK_BOT_TOKEN, SLACK_APP_TOKEN, SLACK_ALLOWED_USERS and
         # SLACK_HOME_CHANNEL (where cron --deliver slack posts) - the
         # names upstream's Slack gateway reads (apps/docs/content/en/

@@ -27,23 +27,24 @@ auxiliary:
 terminal:
   cwd: /opt/hermes-work/default
 
-# No shell, code, file or browser tools: the pod holds the read-only
-# cluster token and Talos config for the homelab/printer profiles, and the
-# Slack-facing agent must not reach them (general-agent had no cluster
-# tools by design). No vision model is loaded; Slack is text only for now.
+# Delegated subagents get this profile's tools and never more (hermes
+# v1.0.8 agent/subagents/toolsets.py), so this profile holds every tool
+# the homelab and printer profiles need: terminal (kubectl, talosctl and
+# curl, all read-only), file, code, GitHub and Datadog. SOUL.md tells it to
+# hand that work to them rather than do it on LFM. No vision model is
+# loaded; Slack is text only for now.
 agent:
   disabled_toolsets:
-    - terminal
-    - code_execution
-    - file
     - browser
     - computer_use
     - image_gen
     - tts
     - vision
 
-# Aperture authenticates by tailnet identity (aperture.yaml). Same tools
-# general-agent had (k8s/prod/kagent/general-agent.yaml).
+# Aperture authenticates by tailnet identity (aperture.yaml). The union of
+# what general-agent, homelab-agent and printer-agent had
+# (k8s/prod/kagent/*-agent.yaml); Datadog's keys come from the pod env
+# (hermes.yaml), which the default profile falls back to.
 mcp_servers:
   aperture:
     url: "http://aperture.hermes.svc.cluster.local/v1/mcp"
@@ -77,6 +78,39 @@ mcp_servers:
         - Zapier_delete_zapier_skill
         - Zapier_write_code_action
         - Zapier_send_feedback
+        - GitHub_get_me
+        - GitHub_get_file_contents
+        - GitHub_create_or_update_file
+        - GitHub_push_files
+        - GitHub_create_branch
+        - GitHub_list_branches
+        - GitHub_get_commit
+        - GitHub_list_commits
+        - GitHub_search_code
+        - GitHub_create_pull_request
+        - GitHub_update_pull_request
+        - GitHub_pull_request_read
+        - GitHub_list_pull_requests
+        - GitHub_search_pull_requests
+        - GitHub_add_issue_comment
+        - GitHub_add_reply_to_pull_request_comment
+        - GitHub_request_copilot_review
+        - GitHubActions_actions_list
+        - GitHubActions_actions_get
+        - GitHubActions_get_job_logs
+  datadog:
+    url: "https://mcp.datadoghq.com/v1/mcp"
+    headers:
+      DD_API_KEY: "${DD_API_KEY}"
+      DD_APPLICATION_KEY: "${DD_APPLICATION_KEY}"
+    tools:
+      include:
+        - load_datadog_skill
+        - list_datadog_skills
+        - search_datadog_logs
+        - analyze_datadog_logs
+        - get_datadog_metric
+        - search_datadog_metrics
 
 # Hand homelab and printer work to those profiles (on qwen) as subagents.
 # The plugin is installed by hermes.yaml's install-plugins initContainer.
