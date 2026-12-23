@@ -1,0 +1,30 @@
+---
+# Slack credentials for the gateway (Vault KV v2 secret/hermes-slack:
+# SLACK_BOT_TOKEN, SLACK_APP_TOKEN, SLACK_ALLOWED_USERS,
+# SLACK_HOME_CHANNEL). Kept in vault.yaml so nomad/restore-vault-acl.sh
+# recreates the hermes-slack policy and role after a Vault rebuild.
+
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: hermes-slack
+spec:
+  vaultAuthRef: hermes-slack
+  mount: secret/
+  type: kv-v2
+  path: hermes-slack
+  refreshAfter: 60s
+  destination:
+    create: true
+    name: hermes-slack
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: hermes-slack
+spec:
+  method: kubernetes
+  mount: kubernetes
+  kubernetes:
+    role: hermes-slack
+    serviceAccount: default
