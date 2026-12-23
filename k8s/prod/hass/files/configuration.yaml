@@ -142,7 +142,10 @@ rest_command:
     url: !secret slack_webhook_url
     method: POST
     content_type: application/json
+    # to_json escapes newlines and quotes. Pasted raw, a multi-line message
+    # (the Low Battery digest) is invalid JSON: Zapier still answers 200 but
+    # nothing reaches Slack.
     payload: >
       {
-        "message": "{{ message }}"
+        "message": {{ message | to_json }}
       }
