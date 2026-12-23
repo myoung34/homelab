@@ -50,7 +50,7 @@ spec:
               curl -fsSL --retry 3 -o /tmp/orca.tar.gz https://github.com/stablyai/orca/releases/download/v1.4.320/orca-server-linux-x64.tar.gz
               echo 'a5978ee988f7ee8d1604d9f41aab8b773cfbff0ab03c5053dc051f76d3823213  /tmp/orca.tar.gz' | sha256sum -c -
               tar -xzf /tmp/orca.tar.gz -C /opt/tools --strip-components=1
-              npm install --prefix /opt/tools/codex --no-audit --no-fund @openai/codex@0.179.0
+              npm install --prefix /opt/tools/codex --no-audit --no-fund @openai/codex@0.180.0
               /opt/tools/codex/node_modules/.bin/codex --version
           securityContext: &restricted
             allowPrivilegeEscalation: false
