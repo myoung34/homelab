@@ -40,8 +40,6 @@ through skills and per-role prompts kept in git.
 - Cluster write access. kagent's tool server is read-only by RBAC
   (`readOnly` in `k8s/prod/kagent/kustomization.yaml`); Hermes must not get
   more.
-- The general role reaching cluster tools. `general-agent` has none today,
-  by design (`k8s/prod/kagent/general-agent.yaml`).
 
 ## Constraints
 
@@ -92,7 +90,7 @@ printer and homelab as real profiles.
 
 | Profile | Model | Talks to Slack | Tools | Prompt and skills |
 |---|---|---|---|---|
-| default (`@hermes_agent`) | LFM, ollama-general | yes | Aperture web search/fetch, Calendar, Zapier; cron; delegate_task. No terminal or code execution, so it can't use the pod's cluster credentials. | general prompt, watch skills |
+| default (`@hermes_agent`) | LFM, ollama-general | yes | Every tool the roles need (terminal, file, code, Aperture web/Calendar/Zapier/GitHub, Datadog) plus cron and delegate_task. Its prompt delegates homelab and printer work instead of doing it. | general prompt, watch skills |
 | `homelab` | qwen, ollama | no | terminal with `kubectl` and `talosctl` (read-only), Aperture GitHub, Datadog | from `homelab-agent-prompt.yaml`, homelab skills |
 | `printer` | qwen, ollama | no | terminal with `kubectl` (read-only, klipper), Aperture GitHub (klipper PRs), Datadog | from `printer-agent-prompt.yaml`, printer skills |
 
@@ -196,3 +194,9 @@ directory, which Hermes loads at session start
    (`images/kagent-adk`); revisit vision once the text setup is tuned.
 2. kagent history: nothing to export. The kagent UI chat history and its
    database on bigNASty are dropped at cleanup.
+3. Tools on the Slack bot (decided during implementation): Hermes gives a
+   delegated subagent the parent's tools and never more (v1.0.8
+   `agent/subagents/toolsets.py`), so the default profile holds the union
+   of tools and its prompt does the routing. This drops the earlier
+   anti-goal "general role reaching cluster tools". Cluster access stays
+   read-only and merges stay manual.

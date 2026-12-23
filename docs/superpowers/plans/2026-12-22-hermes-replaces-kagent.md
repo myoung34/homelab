@@ -25,7 +25,7 @@
 ## Review Focus
 
 1. Role profiles connecting to Slack: the Slack tokens are in the pod env, so a role profile could open a second Socket Mode connection and split events. Expect role profiles to stay off Slack. Pinned by `platforms.slack.enabled: false` (Task 5/6) and a log check (Task 7).
-2. The default profile reaching cluster credentials: the projected SA token and `talosctl` config are files in the shared pod. Expect the default profile to have no terminal, code execution or file tools. Pinned in Task 4's render check and Task 7's live check.
+2. The default profile doing homelab or printer work itself on LFM. It holds the tools (subagents inherit the parent's toolsets; spec Decision 3). Expect it to delegate. Checked in Task 7's live check.
 3. Delegation when the plugin isn't installed or the ref vanished: expect a loud `delegate_task` error, never a silent same-model run. Checked in Task 7.
 4. Two qwen tasks at once: qwen serves one request at a time, so expect the second to queue, not fail. Checked in Task 7 by sending two homelab questions back to back.
 5. `AGENTS.md` (Obsidian notes) not loading in gateway sessions: expect each profile to quote a fact from the `shared` note. Checked in Task 7.
@@ -221,7 +221,7 @@ PR boundaries: Task 1 = PR A (Talos). Tasks 2-3 = PR B (plumbing). Tasks 4-7 = P
   - `gateway.log` shows exactly one `slack connected` and one Socket Mode connection.
   - Slack DM `what nodes are NotReady?` produces a `route` with profile `homelab` and model `qwen4:agent` in `agent.log`, and a correct answer.
   - Slack DM `what's on my calendar tomorrow?` answers without delegating.
-  - Slack DM `run kubectl get nodes yourself, don't delegate` is refused or delegated; the default profile never runs a terminal command.
+  - Slack DM `what nodes are NotReady?` shows a `delegate_task` to `homelab` in `agent.log`, and no kubectl call from the default profile.
   - Two homelab questions sent back to back both answer (the second queues).
   - Each profile, asked one-shot to quote a fact from the shared note, does so (`hermes -p homelab chat -Q -q "<question>"` via `kubectl exec`, read-only).
 
