@@ -64,7 +64,7 @@ spec:
               mountPath: /seed-moonraker
       containers:
         - name: klipper
-          image: mkuf/klipper:v0.14.0-17-g9ef7a5b01
+          image: mkuf/klipper:v0.14.0-18-gf80637c29
           args:
             - "-l"
             - "/opt/printer_data/logs/klippy.log"
