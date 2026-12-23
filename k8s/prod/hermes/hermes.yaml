@@ -46,24 +46,12 @@ kind: ServiceAccount
 metadata:
   name: hermes
 ---
-apiVersion: v1
-kind: Service
-metadata:
-  name: hermes
-spec:
-  ports:
-  - name: api
-    port: 8642
-    protocol: TCP
-    targetPort: api
-  selector:
-    app: hermes
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: hermes
   annotations:
+    configmap.reloader.stakater.com/reload: hermes-config
     secret.reloader.stakater.com/reload: hermes-slack
 spec:
   replicas: 1
@@ -102,8 +90,10 @@ spec:
           value: "10000"
         - name: HERMES_GID
           value: "10000"
-        # The API server binds 127.0.0.1 by default, which the probes and
-        # Service can't reach. It always requires the generated key.
+        # The API server binds 127.0.0.1 by default, which the kubelet's
+        # probes can't reach. Nothing else uses it: no Service or Ingress,
+        # since it runs agent work unsandboxed (gateway warns at boot). It
+        # always requires the generated key.
         - name: API_SERVER_HOST
           value: "0.0.0.0"
         # SLACK_BOT_TOKEN, SLACK_APP_TOKEN, SLACK_ALLOWED_USERS and
@@ -168,27 +158,12 @@ metadata:
   name: hermes-config
 data:
   config.yaml: |
+    # Matches the image's cli-config.yaml.example (v1.0.8). Without it
+    # Hermes treats the file as pre-v12 and tries to migrate it, which
+    # fails on this read-only mount. Bump with the image.
+    _config_version: 60
     model:
       default: "lfm2.5-24b:agent"
       provider: "custom"
       base_url: "http://ollama-general.ollama.svc.cluster.local:11434/v1"
       api_key: "ollama-ignores-keys"  # pragma: allowlist secret
----
-# Tailnet access to the gateway's API server / health endpoint (port
-# 8642), same pattern as kagent's Ingress in k8s/prod/kagent/
-# tailscale.yaml. The Slack path needs no ingress - Socket Mode dials
-# out.
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: hermes
-spec:
-  defaultBackend:
-    service:
-      name: hermes
-      port:
-        number: 8642
-  ingressClassName: tailscale
-  tls:
-  - hosts:
-    - hermes
