@@ -14,12 +14,13 @@
 # reaches Ollama through its "custom" OpenAI-compatible provider; see the
 # configmap below.
 #
-# Secrets: SLACK_BOT_TOKEN / SLACK_APP_TOKEN / SLACK_ALLOWED_USERS come
-# from Vault (KV v2 path hermes-slack), same pattern as kagent-slack in
-# k8s/prod/kagent/vault.yaml. The gateway's own API_SERVER_KEY is
+# Slack: the bot/app credentials, allowed users and home channel
+# come from Vault (KV v2 path hermes-slack), same pattern as kagent in
+# k8s/prod/kagent/vault.yaml. The gateway's own API server key is
 # generated inside the container on first boot and persisted on the PVC
 # (docker/stage2-hook.sh at v1.0.8 generates a >=16-char key when the
-# container environment doesn't carry one).
+# container environment doesn't carry one); the API server starts
+# whenever that key exists (gateway/config_env.py).
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -39,18 +40,6 @@ spec:
   resources:
     requests:
       storage: 5Gi
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: hermes-slack
-# Placeholder strings so a first sync renders before the Vault entries
-# exist. Once Vault has hermes-slack, the VaultStaticSecret below owns
-# this Secret and overwrites the placeholders.
-stringData:
-  SLACK_BOT_TOKEN: replace-me  # pragma: allowlist secret
-  SLACK_APP_TOKEN: replace-me  # pragma: allowlist secret
-  SLACK_ALLOWED_USERS: ""
 ---
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret
@@ -127,7 +116,10 @@ spec:
       containers:
       - name: hermes
         image: nousresearch/hermes-agent:v1.0.8
-        command: ["gateway", "run"]
+        # args, not command: command would replace the image's entrypoint
+        # (docker/entrypoint-dispatch.sh -> s6 /init), which is what runs
+        # the stage2 bootstrap and execs `hermes gateway run`.
+        args: ["gateway", "run"]
         env:
         # Explicit so a future image changing its default hermes UID does
         # not silently change volume ownership semantics.
@@ -135,7 +127,12 @@ spec:
           value: "10000"
         - name: HERMES_GID
           value: "10000"
-        # SLACK_BOT_TOKEN, SLACK_APP_TOKEN, SLACK_ALLOWED_USERS - the
+        # The API server binds 127.0.0.1 by default, which the probes and
+        # Service can't reach. It always requires the generated key.
+        - name: API_SERVER_HOST
+          value: "0.0.0.0"
+        # SLACK_BOT_TOKEN, SLACK_APP_TOKEN, SLACK_ALLOWED_USERS and
+        # SLACK_HOME_CHANNEL (where cron --deliver slack posts) - the
         # names upstream's Slack gateway reads (apps/docs/content/en/
         # user-guide/messaging/slack.md at v1.0.8).
         envFrom:

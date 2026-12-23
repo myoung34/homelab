@@ -16,14 +16,16 @@ this estate otherwise wires by hand: a built-in cron scheduler with
 - State: Longhorn PVC `hermes-data` at `/opt/data` (sessions, memories,
   skills, cron definitions). Not re-pullable - this is the data.
 - Secrets: Vault KV v2 path `hermes-slack`
-  (`SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `SLACK_ALLOWED_USERS`), same
-  pattern as kagent-slack.
+  (`SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `SLACK_ALLOWED_USERS`,
+  `SLACK_HOME_CHANNEL`), same pattern as kagent.
 
 ## Before it does anything useful
 
-1. Vault: create the `hermes-slack` k8s auth role and write the three
-   keys at KV path `hermes-slack`. The Slack app itself: follow upstream
-   `slack.md` (Socket Mode, xapp- token).
+1. Vault: create the `hermes-slack` k8s auth role and write the four
+   keys at KV path `hermes-slack`. The pod won't start until that
+   Secret exists. `SLACK_HOME_CHANNEL` is a channel ID (`C...`); cron
+   jobs with `--deliver slack` post there. The Slack app itself: follow
+   upstream `slack.md` (Socket Mode, xapp- token).
 2. The tailscale Ingress exposes the gateway API server (8642) at
    `hermes.<tailnet-name>.ts.net` for probing; Slack needs no ingress.
 3. Watch jobs are Hermes cron entries (`hermes cron add ... --deliver`),
