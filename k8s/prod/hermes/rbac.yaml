@@ -1,7 +1,8 @@
 ---
 # Read-only cluster access for the homelab and printer profiles' kubectl.
-# Rules copied verbatim from kagent-tools-read-role, the ClusterRole kagent's
-# tool server gets with readOnly: true (k8s/prod/kagent/kustomization.yaml):
+# Rules copied from kagent-tools-read-role, the ClusterRole kagent's tool
+# server gets with readOnly: true (k8s/prod/kagent/kustomization.yaml),
+# with longhorn.io's resources listed instead of '*':
 # get/list/watch only, no Secrets. The built-in view role is not enough: it
 # has no nodes. The default (Slack) profile has no terminal, code or file
 # tools, so it can't use this token (profiles/default/config.yaml).
@@ -129,10 +130,39 @@ rules:
       - get
       - list
       - watch
+  # kagent's role has longhorn.io '*'; listed here so Trivy's KSV-0046
+  # (wildcard resources) holds. Add a resource when Longhorn grows a CRD.
   - apiGroups:
       - longhorn.io
     resources:
-      - '*'
+      - backingimagedatasources
+      - backingimagemanagers
+      - backingimages
+      - backupbackingimages
+      - backups
+      - backuptargets
+      - backupvolumes
+      - enginefrontends
+      - engineimages
+      - engines
+      - instancemanagers
+      - instancemanagerupgradecontrols
+      - instancemanagerupgrades
+      - nodes
+      - orphans
+      - recurringjobs
+      - replicas
+      - settings
+      - shardgroups
+      - shards
+      - sharemanagers
+      - snapshotgroups
+      - snapshots
+      - supportbundles
+      - systembackups
+      - systemrestores
+      - volumeattachments
+      - volumes
     verbs:
       - get
       - list
