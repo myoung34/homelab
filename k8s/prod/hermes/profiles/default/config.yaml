@@ -77,3 +77,27 @@ mcp_servers:
         - Zapier_delete_zapier_skill
         - Zapier_write_code_action
         - Zapier_send_feedback
+
+# Hand homelab and printer work to those profiles (on qwen) as subagents.
+# The plugin is installed by hermes.yaml's install-plugins initContainer.
+# The list is also the allowlist. No default route, so a task that names
+# no profile runs as a plain subagent on LFM, without cluster or printer
+# access.
+plugins:
+  enabled:
+    - advanced-delegation
+
+delegation:
+  backend: profile_routes
+  backends:
+    profile_routes:
+      profiles:
+        - name: homelab
+          description: >-
+            The Talos cluster and every app in myoung34/homelab k8s/prod,
+            Nomad and the Synology, ArgoCD, Vault, GitHub PRs and CI on
+            myoung34/homelab, Datadog logs and metrics.
+        - name: printer
+          description: >-
+            The 3D printers (Klipper/Moonraker on enderbig and enderleft),
+            their prints, logs and configs, and klipper config PRs.

@@ -95,6 +95,35 @@ spec:
           mountPath: /opt/data
         - name: work
           mountPath: /opt/hermes-work
+      # advanced-delegation (profile_routes) from NousResearch/hermes-
+      # official-plugins (MIT), pinned by commit; Renovate bumps the ref.
+      # Installs into /opt/data/plugins on the PVC. It is turned on by
+      # plugins.enabled in profiles/default/config.yaml, since the read-only
+      # config mount hides whatever --enable would write. A failed install
+      # must not block the pod: delegate_task then fails loudly instead of
+      # running on the wrong route.
+      - name: install-plugins
+        image: nousresearch/hermes-agent:v1.0.8
+        command:
+        - sh
+        - -c
+        - |
+          /opt/hermes/.venv/bin/hermes plugins install \
+            NousResearch/hermes-official-plugins#advanced-delegation \
+            --ref 4ee5f2e99f354acd93753763439c268fa40af808 \
+            --force --no-enable \
+            || echo "advanced-delegation install failed; delegation will refuse" >&2
+        env:
+        - name: HERMES_HOME
+          value: /opt/data
+        - name: HOME
+          value: /opt/data
+        securityContext:
+          runAsUser: 10000
+          runAsGroup: 10000
+        volumeMounts:
+        - name: data
+          mountPath: /opt/data
       containers:
       - name: hermes
         image: nousresearch/hermes-agent:v1.1.0

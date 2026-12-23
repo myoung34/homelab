@@ -210,6 +210,19 @@
       "datasourceTemplate": "docker"
     },
     {
+      "description": "Hermes plugin commits (hermes.yaml install-plugins --ref)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^k8s/prod/hermes/hermes\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>NousResearch/hermes-official-plugins)#\\S+ \\\\\\s+--ref (?<currentDigest>[0-9a-f]{40})"
+      ],
+      "packageNameTemplate": "https://github.com/{{{depName}}}",
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
+    },
+    {
       "description": "Nomad job images; Renovate has no Nomad manager",
       "customType": "regex",
       "managerFilePatterns": [
