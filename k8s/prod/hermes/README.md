@@ -27,7 +27,7 @@ this estate otherwise wires by hand: a built-in cron scheduler with
    Secret exists. `SLACK_HOME_CHANNEL` is a channel ID (`C...`); cron
    jobs with `--deliver slack` post there. The Slack app itself: follow
    upstream `slack.md` (Socket Mode, xapp- token).
-2. The tailscale Ingress exposes the gateway API server (8642) at
-   `hermes.<tailnet-name>.ts.net` for probing; Slack needs no ingress.
+2. No Service or Ingress: Slack dials out, and the API server (8642)
+   is only for the kubelet's probes.
 3. Watch jobs are Hermes cron entries (`hermes cron add ... --deliver`),
    created inside the pod or via the gateway - not Argo CronWorkflows.
