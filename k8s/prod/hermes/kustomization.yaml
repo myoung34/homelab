@@ -8,3 +8,14 @@ resources:
   - aperture.yaml
   - agent-memory.yaml
   - rbac.yaml
+
+# Profiles and skills from git. No name hash: the Deployment's reloader
+# annotation names these ConfigMaps and restarts the pod on change.
+generatorOptions:
+  disableNameSuffixHash: true
+
+configMapGenerator:
+  - name: hermes-profile-default
+    files:
+      - profiles/default/config.yaml
+      - profiles/default/SOUL.md

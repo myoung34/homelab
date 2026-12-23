@@ -1,0 +1,79 @@
+# Default profile: the Slack bot (@hermes_agent). Mounted read-only at
+# /opt/data/config.yaml; git is the source of truth.
+#
+# Matches the image's cli-config.yaml.example (v1.0.8). Without it Hermes
+# treats the file as pre-v12 and tries to migrate it, which fails on the
+# read-only mount. Bump with the image.
+_config_version: 60
+
+# LFM on ollama-general (RTX 2070, 64k context). "custom" is the provider
+# alias for any OpenAI-compatible endpoint; the OpenAI client insists on a
+# key even when the server ignores it.
+model:
+  default: "lfm2.5-24b:agent"
+  provider: "custom"
+  base_url: "http://ollama-general.ollama.svc.cluster.local:11434/v1"
+  api_key: "ollama-ignores-keys"  # pragma: allowlist secret
+
+# Context compaction stays on LFM (replaces kagent's qwen-summarizer), so a
+# summary never queues behind qwen work.
+auxiliary:
+  compression:
+    model: "lfm2.5-24b:agent"
+    base_url: "http://ollama-general.ollama.svc.cluster.local:11434/v1"
+    api_key: "ollama-ignores-keys"  # pragma: allowlist secret
+
+# AGENTS.md here is Mark's Obsidian "shared" note (agent-memory.yaml).
+terminal:
+  cwd: /opt/hermes-context
+
+# No shell, code, file or browser tools: the pod holds the read-only
+# cluster token and Talos config for the homelab/printer profiles, and the
+# Slack-facing agent must not reach them (general-agent had no cluster
+# tools by design). No vision model is loaded; Slack is text only for now.
+agent:
+  disabled_toolsets:
+    - terminal
+    - code_execution
+    - file
+    - browser
+    - computer_use
+    - image_gen
+    - tts
+    - vision
+
+# Aperture authenticates by tailnet identity (aperture.yaml). Same tools
+# general-agent had (k8s/prod/kagent/general-agent.yaml).
+mcp_servers:
+  aperture:
+    url: "http://aperture.hermes.svc.cluster.local/v1/mcp"
+    tools:
+      include:
+        - aperture_web_search
+        - aperture_web_fetch
+        - GoogleCalendar_list_calendars
+        - GoogleCalendar_list_events
+        - GoogleCalendar_search_events
+        - GoogleCalendar_get_event
+        - GoogleCalendar_suggest_time
+        - GoogleCalendar_create_event
+        - GoogleCalendar_update_event
+        - GoogleCalendar_delete_event
+        - GoogleCalendar_respond_to_event
+        - Zapier_inspect_zapier_actions
+        - Zapier_discover_zapier_actions
+        - Zapier_enable_zapier_action
+        - Zapier_disable_zapier_action
+        - Zapier_execute_zapier_read_action
+        - Zapier_execute_zapier_write_action
+        - Zapier_list_zapier_connections
+        - Zapier_manage_zapier_connections
+        - Zapier_get_configuration_url
+        - Zapier_auto_provision_mcp
+        - Zapier_list_zapier_skills
+        - Zapier_get_zapier_skill
+        - Zapier_create_zapier_skill
+        - Zapier_update_zapier_skill
+        - Zapier_delete_zapier_skill
+        - Zapier_write_code_action
+        - Zapier_send_feedback
