@@ -66,7 +66,9 @@ spec:
         app: hermes
     spec:
       serviceAccountName: hermes
-      automountServiceAccountToken: false
+      # The homelab and printer profiles' kubectl uses this token, bound to
+      # the read-only hermes-read ClusterRole (rbac.yaml).
+      automountServiceAccountToken: true
       # The container starts as root on purpose: the image's s6-overlay
       # stage2 hook (docker/stage2-hook.sh) does the HERMES_UID/GID remap
       # and chowns /opt/data before the supervised services drop to the
@@ -96,6 +98,12 @@ spec:
         # always requires the generated key.
         - name: API_SERVER_HOST
           value: "0.0.0.0"
+        # kubectl and talosctl come from the image volumes below. The rest
+        # is the image's own PATH.
+        - name: PATH
+          value: /opt/tools/kubectl/bin:/opt/talosctl:/opt/hermes/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+        - name: TALOSCONFIG
+          value: /var/run/secrets/talos.dev/config
         # SLACK_BOT_TOKEN, SLACK_APP_TOKEN, SLACK_ALLOWED_USERS and
         # SLACK_HOME_CHANNEL (where cron --deliver slack posts) - the
         # names upstream's Slack gateway reads (apps/docs/content/en/
@@ -140,6 +148,15 @@ spec:
           mountPath: /opt/data/config.yaml
           subPath: config.yaml
           readOnly: true
+        - name: kubectl
+          mountPath: /opt/tools/kubectl
+          readOnly: true
+        - name: talosctl
+          mountPath: /opt/talosctl
+          readOnly: true
+        - name: talos-secrets
+          mountPath: /var/run/secrets/talos.dev
+          readOnly: true
       volumes:
       - name: data
         persistentVolumeClaim:
@@ -147,6 +164,23 @@ spec:
       - name: config
         configMap:
           name: hermes-config
+      # Read-only binaries without a custom image. kubectl matches the
+      # cluster's Kubernetes version, talosctl its Talos version
+      # (terraform/talos/locals.tf); Renovate bumps both.
+      - name: kubectl
+        image:
+          reference: registry.k8s.io/kubectl:v1.37.4
+          pullPolicy: IfNotPresent
+      - name: talosctl
+        image:
+          reference: ghcr.io/siderolabs/talosctl:v1.14.9
+          pullPolicy: IfNotPresent
+      # Written by Talos for the hermes-talos ServiceAccount (rbac.yaml).
+      # Optional so the pod starts before Talos allows the namespace.
+      - name: talos-secrets
+        secret:
+          secretName: hermes-talos  # pragma: allowlist secret
+          optional: true
 ---
 # Hermes' model config, mounted at /opt/data/config.yaml.
 #

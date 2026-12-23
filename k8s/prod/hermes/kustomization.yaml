@@ -7,3 +7,4 @@ resources:
   - vault.yaml
   - aperture.yaml
   - agent-memory.yaml
+  - rbac.yaml
