@@ -5,3 +5,5 @@ namespace: hermes
 resources:
   - hermes.yaml
   - vault.yaml
+  - aperture.yaml
+  - agent-memory.yaml

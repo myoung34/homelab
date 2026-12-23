@@ -52,7 +52,7 @@ metadata:
   name: hermes
   annotations:
     configmap.reloader.stakater.com/reload: hermes-config
-    secret.reloader.stakater.com/reload: hermes-slack
+    secret.reloader.stakater.com/reload: hermes-slack,hermes-datadog
 spec:
   replicas: 1
   strategy:
@@ -103,6 +103,9 @@ spec:
         envFrom:
         - secretRef:
             name: hermes-slack
+        # DD_API_KEY / DD_APPLICATION_KEY for the Datadog MCP server.
+        - secretRef:
+            name: hermes-datadog
         ports:
         - name: api
           containerPort: 8642
