@@ -1,0 +1,204 @@
+---
+# Read-only cluster access for the homelab and printer profiles' kubectl.
+# Rules copied from kagent-tools-read-role, the ClusterRole kagent's tool
+# server gets with readOnly: true (k8s/prod/kagent/kustomization.yaml),
+# with longhorn.io's resources listed instead of '*':
+# get/list/watch only, no Secrets. The built-in view role is not enough: it
+# has no nodes. The default (Slack) profile has no terminal, code or file
+# tools, so it can't use this token (profiles/default/config.yaml).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: hermes-read
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+      - services
+      - endpoints
+      - configmaps
+      - serviceaccounts
+      - persistentvolumeclaims
+      - replicationcontrollers
+      - namespaces
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - pods/log
+    verbs:
+      - get
+      - list
+  - apiGroups:
+      - ""
+    resources:
+      - events
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - events.k8s.io
+    resources:
+      - events
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - apps
+    resources:
+      - deployments
+      - statefulsets
+      - daemonsets
+      - replicasets
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - batch
+    resources:
+      - jobs
+      - cronjobs
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - networking.k8s.io
+    resources:
+      - ingresses
+      - networkpolicies
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - autoscaling
+    resources:
+      - horizontalpodautoscalers
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - nodes
+      - persistentvolumes
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - metrics.k8s.io
+    resources:
+      - nodes
+      - pods
+    verbs:
+      - get
+      - list
+  - apiGroups:
+      - storage.k8s.io
+    resources:
+      - storageclasses
+      - volumeattachments
+      - csidrivers
+      - csinodes
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - policy
+    resources:
+      - poddisruptionbudgets
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - apiextensions.k8s.io
+    resources:
+      - customresourcedefinitions
+    verbs:
+      - get
+      - list
+      - watch
+  # kagent's role has longhorn.io '*'; listed here so Trivy's KSV-0046
+  # (wildcard resources) holds. Add a resource when Longhorn grows a CRD.
+  - apiGroups:
+      - longhorn.io
+    resources:
+      - backingimagedatasources
+      - backingimagemanagers
+      - backingimages
+      - backupbackingimages
+      - backups
+      - backuptargets
+      - backupvolumes
+      - enginefrontends
+      - engineimages
+      - engines
+      - instancemanagers
+      - instancemanagerupgradecontrols
+      - instancemanagerupgrades
+      - nodes
+      - orphans
+      - recurringjobs
+      - replicas
+      - settings
+      - shardgroups
+      - shards
+      - sharemanagers
+      - snapshotgroups
+      - snapshots
+      - supportbundles
+      - systembackups
+      - systemrestores
+      - volumeattachments
+      - volumes
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - clusterroles
+      - clusterrolebindings
+      - roles
+      - rolebindings
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: hermes-read
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: hermes-read
+subjects:
+- kind: ServiceAccount
+  name: hermes
+  namespace: hermes
+---
+# Talos API credentials for talosctl, os:reader only. Talos writes them to
+# the Secret hermes-talos (key config); the namespace must be in
+# allowedKubernetesNamespaces (terraform/talos/templates/controlplane.yaml.tmpl).
+apiVersion: talos.dev/v1alpha1
+kind: ServiceAccount
+metadata:
+  name: hermes-talos
+spec:
+  roles:
+    - os:reader

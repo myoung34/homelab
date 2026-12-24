@@ -1,15 +1,28 @@
 ---
-# Slack credentials for the gateway (Vault KV v2 secret/hermes-slack:
-# SLACK_BOT_TOKEN, SLACK_APP_TOKEN, SLACK_ALLOWED_USERS,
-# SLACK_HOME_CHANNEL). Kept in vault.yaml so nomad/restore-vault-acl.sh
-# recreates the hermes-slack policy and role after a Vault rebuild.
-
+# Everything Hermes reads from Vault, under one auth role `hermes`. Kept in
+# vault.yaml so nomad/restore-vault-acl.sh recreates the hermes policy (all
+# three paths) and role after a Vault rebuild.
+#
+#   secret/hermes-slack   Slack bot/app credentials, allowed users, home channel
+#   secret/datadog        Datadog MCP headers for the homelab/printer profiles
+#   secret/agent-memory   MinIO key for the agent-memory CronJob
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultAuth
+metadata:
+  name: hermes
+spec:
+  method: kubernetes
+  mount: kubernetes
+  kubernetes:
+    role: hermes
+    serviceAccount: default
+---
 apiVersion: secrets.hashicorp.com/v1beta1
 kind: VaultStaticSecret
 metadata:
   name: hermes-slack
 spec:
-  vaultAuthRef: hermes-slack
+  vaultAuthRef: hermes
   mount: secret/
   type: kv-v2
   path: hermes-slack
@@ -18,13 +31,42 @@ spec:
     create: true
     name: hermes-slack
 ---
+# Datadog's MCP server takes the API key and the application key as two
+# headers (k8s/prod/hermes/profiles/*/config.yaml). secret/datadog names the
+# application key app-key-secret, so rename it here and drop the rest of
+# that path's keys.
 apiVersion: secrets.hashicorp.com/v1beta1
-kind: VaultAuth
+kind: VaultStaticSecret
 metadata:
-  name: hermes-slack
+  name: hermes-datadog
 spec:
-  method: kubernetes
-  mount: kubernetes
-  kubernetes:
-    role: hermes-slack
-    serviceAccount: default
+  vaultAuthRef: hermes
+  mount: secret/
+  type: kv-v2
+  path: datadog
+  refreshAfter: 60s
+  destination:
+    create: true
+    name: hermes-datadog
+    transformation:
+      excludeRaw: true
+      excludes: [".*"]
+      templates:
+        DD_API_KEY:
+          text: '{{- get .Secrets "DD_API_KEY" -}}'
+        DD_APPLICATION_KEY:
+          text: '{{- get .Secrets "app-key-secret" -}}'
+---
+apiVersion: secrets.hashicorp.com/v1beta1
+kind: VaultStaticSecret
+metadata:
+  name: agent-memory
+spec:
+  vaultAuthRef: hermes
+  mount: secret/
+  type: kv-v2
+  path: agent-memory
+  refreshAfter: 60s
+  destination:
+    create: true
+    name: agent-memory

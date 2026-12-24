@@ -199,6 +199,17 @@
       "datasourceTemplate": "github-tags"
     },
     {
+      "description": "kubectl image volume in hermes (image volume reference: lines get a regex, like the talosctl pin)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^k8s/prod/hermes/hermes\\.yaml$/"
+      ],
+      "matchStrings": [
+        "reference: (?<depName>registry\\.k8s\\.io/kubectl):(?<currentValue>v[^\\s\"]+)"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
       "description": "Nomad job images; Renovate has no Nomad manager",
       "customType": "regex",
       "managerFilePatterns": [
@@ -215,6 +226,7 @@
       "managerFilePatterns": [
         "/^terraform/talos/(locals\\.tf|README\\.md)$/",
         "/^k8s/prod/kagent/homelab-agent\\.yaml$/",
+        "/^k8s/prod/hermes/hermes\\.yaml$/",
         "/^k8s/prod/workflows/(etcdsnapshot|talos)\\.yaml$/",
         "/^nomad/netbootxyz\\.hcl$/"
       ],
