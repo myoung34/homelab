@@ -78,7 +78,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: hermes
-        image: nousresearch/hermes-agent:v1.0.8
+        image: nousresearch/hermes-agent:v1.1.0
         # args, not command: command would replace the image's entrypoint
         # (docker/entrypoint-dispatch.sh -> s6 /init), which is what runs
         # the stage2 bootstrap and execs `hermes gateway run`.
