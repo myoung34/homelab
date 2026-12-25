@@ -33,6 +33,10 @@ platforms:
 # is loaded, so no image tools.
 agent:
   disabled_toolsets:
+    # Hermes's own Nous Portal connectors (manage_connections,
+    # connectors__*): Google, Gmail etc. would authorize through Nous's
+    # hosted service. Aperture's MCP tools are the only path to them.
+    - connections
     - browser
     - computer_use
     - image_gen
@@ -47,6 +51,13 @@ skills:
 # Same tools printer-agent had (k8s/prod/kagent/printer-agent.yaml).
 # Datadog's keys come from this profile's own .env (hermes-datadog,
 # vault.yaml): a profile's ${VAR}s never resolve from the pod environment.
+# The hosted connector tools themselves (connectors__<app>__*), which tool
+# search otherwise finds ahead of Aperture's (tools/connectors/gateway/
+# config.py). See disabled_toolsets above for manage_connections.
+tools:
+  connectors:
+    enabled: false
+
 mcp_servers:
   aperture:
     url: "http://aperture.hermes.svc.cluster.local/v1/mcp"
