@@ -8,7 +8,10 @@ locals {
   rpi_overlay_image = "factory.talos.dev/installer/${local.rpi_overlay_sha}:${local.talos_version}"
 
   rpi5_overlay_sha   = "0f774a083686a512e4f912ade768ab366351b3d457fdbcb188c6cf7223cc5791" # pragma: allowlist secret
-  rpi5_overlay_image = "factory.talos.dev/installer/${local.rpi5_overlay_sha}:${local.talos_version}"
+  # Held on v1.14.9: klipper failed to boot v1.15.0 (sbc-raspberrypi
+  # v0.3.1, NVMe boot) and fell back to slot A. Unpin after a console-watched
+  # retry.
+  rpi5_overlay_image = "factory.talos.dev/installer/${local.rpi5_overlay_sha}:v1.14.9"
 
   # Bare-metal amd64 + Radeon (amdgpu) schematic from bare.yaml. No overlay on
   # amd64; siderolabs/amdgpu ships both the firmware and kernel modules the
@@ -21,7 +24,12 @@ locals {
   #   curl -X POST --data-binary @bare.yaml https://factory.talos.dev/schematics
   # and drop the returned "id" in below.
   bare_metal_sha   = "c74594ca0d5f8b6fe7e6a73c1258da7dd48cf8278684f4d40b996a248635fb95" # pragma: allowlist secret
-  bare_metal_image = "factory.talos.dev/installer/${local.bare_metal_sha}:${local.talos_version}"
+  # Held on v1.14.9: Talos 1.15's nvidia-container-toolkit drops the
+  # containerd "nvidia" runtime (siderolabs/extensions e9498f6ad) for the
+  # GPU Operator over NRI/CDI, which breaks runtimeClassName: nvidia in
+  # k8s/prod/nvidia-device-plugin and k8s/prod/ollama. Unpin with that
+  # migration.
+  bare_metal_image = "factory.talos.dev/installer/${local.bare_metal_sha}:v1.14.9"
 
   extensions = {
     tailscale = {
