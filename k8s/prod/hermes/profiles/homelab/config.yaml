@@ -2,7 +2,7 @@
 # (Slack) profile via profile_routes. Mounted read-only at
 # /opt/data/profiles/homelab/config.yaml. Prompt in SOUL.md, procedures in
 # skills/homelab/.
-_config_version: 60
+_config_version: 61
 
 # qwen on the R9700 (k8s/prod/ollama/ollama.yaml, 131k context).
 model:
