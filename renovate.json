@@ -144,13 +144,6 @@
       "recreateWhen": "always"
     },
     {
-      "description": "Hermes plugin commits run third-party code in a pod with cluster read and GitHub write tools; review each bump",
-      "matchDepNames": [
-        "NousResearch/hermes-official-plugins"
-      ],
-      "automerge": false
-    },
-    {
       "description": "Hermes image bumps change _config_version; set it in k8s/prod/hermes/profiles/*/config.yaml to the new image's cli-config.yaml.example value before merging",
       "matchDepNames": [
         "nousresearch/hermes-agent"
@@ -222,19 +215,6 @@
         "reference: (?<depName>registry\\.k8s\\.io/kubectl):(?<currentValue>v[^\\s\"]+)"
       ],
       "datasourceTemplate": "docker"
-    },
-    {
-      "description": "Hermes plugin commits (hermes.yaml install-plugins --ref)",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^k8s/prod/hermes/hermes\\.yaml$/"
-      ],
-      "matchStrings": [
-        "(?<depName>NousResearch/hermes-official-plugins)#\\S+ \\\\\\s+--ref (?<currentDigest>[0-9a-f]{40})"
-      ],
-      "packageNameTemplate": "https://github.com/{{{depName}}}",
-      "currentValueTemplate": "main",
-      "datasourceTemplate": "git-refs"
     },
     {
       "description": "Nomad job images; Renovate has no Nomad manager",
