@@ -57,7 +57,7 @@ spec:
             secretKeyRef:
               key: APP_PASSWORD
               name: network-optimizer
-        image: "ghcr.io/ozark-connect/network-optimizer:latest@sha256:12181aeb9621bc80ab9e398eb627687691883379abbda910157dc1f3420901f0"
+        image: "ghcr.io/ozark-connect/network-optimizer:latest@sha256:12d998792fa9d9335d8e0ec30ee5b57c1fc0f346535a9f17532ed0cc1b79b607"
         imagePullPolicy: IfNotPresent
         resources:
           requests:
