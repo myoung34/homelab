@@ -1,5 +1,10 @@
 # Hermes Replaces kagent Implementation Plan
 
+> **Status: done (2026-12-25).** Tasks 1-6 and 8 shipped as planned. Task 7
+> (delegation via `profile_routes`) shipped in #2765/#2779 but was replaced
+> by Slack channel routing in #2780: neither model delegated. See spec
+> Decision 4.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** One Slack bot (`@hermes_agent`) on LFM that delegates homelab and printer work to qwen-backed Hermes profiles, after which kagent is deleted from the repo and the cluster.

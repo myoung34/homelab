@@ -1,5 +1,10 @@
 # Hermes replaces kagent
 
+> **Status: done (2026-12-25).** Shipped as #2761, #2762, #2765, #2779,
+> #2780, #2782 and #2783. Routing ended up by Slack channel, not by
+> delegation; see Decision 4. Where the sections below describe
+> delegation, Decision 4 supersedes them.
+
 ## Intent
 
 Run one assistant, not two. Hermes (`k8s/prod/hermes`, v1.0.8) already runs
@@ -200,3 +205,21 @@ directory, which Hermes loads at session start
    of tools and its prompt does the routing. This drops the earlier
    anti-goal "general role reaching cluster tools". Cluster access stays
    read-only and merges stay manual.
+4. Routing by Slack channel (decided after go-live, supersedes 3):
+   delegation never fired. Live and in a local lab against the same models,
+   neither LFM nor qwen called `delegate_task`; both ran the terminal
+   themselves, and LFM miscounted nodes. A routing rule and a worked
+   example at the top of the prompt didn't change that. So
+   `gateway.profile_routes` sends `#homelab` to the homelab profile and
+   `#printers` to the printer profile (both qwen); DMs and `#general` stay
+   on the default profile (LFM). The Slack bot is back to general-agent's
+   tools, restoring the anti-goal Decision 3 dropped, and the
+   advanced-delegation plugin is gone (#2780).
+5. Hermes's hosted Nous Portal connectors are off in every profile
+   (`connections` toolset, `tools.connectors.enabled: false`). They
+   answered a calendar question ahead of Aperture and asked to authorize
+   Google through Nous (#2782).
+6. kagent cleanup ran the same day, not after a quiet week (Mark's call):
+   Vault paths, roles and policies; the bigNASty `kagent` database and
+   role; the CRDs Helm left behind; the Talos namespace and
+   `user.max_user_namespaces`; `myoung34/kagent-slack-bridge` archived.
