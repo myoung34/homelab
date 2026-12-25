@@ -9,16 +9,15 @@
 #        working directory, which Hermes loads at session start
 #
 # Each note becomes one key, named for the file without .md (shared.md ->
-# "shared"), so name notes with letters, digits, "-", "_" or ".". The mount
-# is a plain ConfigMap volume (not subPath), so kubelet updates the file in
-# place; new sessions see the change. An unchanged sync is a no-op, so
-# running hourly costs nothing.
+# "shared"), so name notes with letters, digits, "-", "_" or ".". The note
+# is subPath-mounted, so the Deployment's reloader annotation restarts the
+# pod when it changes. An unchanged sync is a no-op, so running hourly
+# costs nothing.
 #
 # The ConfigMap is not in git, so Argo neither manages nor prunes it.
 #
 # The MinIO key is in Vault at secret/agent-memory (vault.yaml) and is
-# scoped to the agent-memory bucket only. Copied from
-# k8s/prod/kagent/agent-memory.yaml; kagent's copy goes with kagent.
+# scoped to the agent-memory bucket only.
 apiVersion: v1
 kind: ServiceAccount
 metadata:

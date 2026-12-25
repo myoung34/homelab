@@ -88,7 +88,7 @@ helmCharts:
       metrics:
         enabled: true
       # Same starvation as repoServer: at 75m on a saturated node the Lua CRD
-      # health checks (datadog/kagent/longhorn CRDs are huge) hit their
+      # health checks (datadog/longhorn CRDs are huge) hit their
       # deadline -> ComparisonError "context deadline exceeded", health Unknown.
       resources:
         requests:

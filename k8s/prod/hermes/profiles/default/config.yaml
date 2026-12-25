@@ -20,7 +20,7 @@ model:
   base_url: "http://ollama-general.ollama.svc.cluster.local:11434/v1"
   api_key: "ollama-ignores-keys"  # pragma: allowlist secret
 
-# Context compaction stays on LFM (replaces kagent's qwen-summarizer), so a
+# Context compaction stays on LFM, so a
 # summary never queues behind qwen work.
 auxiliary:
   compression:
@@ -34,7 +34,7 @@ terminal:
 
 # No shell, code or file tools: the pod holds the read-only cluster token
 # and Talos config for the homelab and printer profiles, and this one has
-# no business with them (general-agent had no cluster tools by design).
+# no business with them.
 # No vision model is loaded; Slack is text only for now.
 agent:
   disabled_toolsets:
@@ -51,8 +51,7 @@ agent:
     - tts
     - vision
 
-# Aperture authenticates by tailnet identity (aperture.yaml). Same tools
-# general-agent had (k8s/prod/kagent/general-agent.yaml).
+# Aperture authenticates by tailnet identity (aperture.yaml).
 # The hosted connector tools themselves (connectors__<app>__*), which tool
 # search otherwise finds ahead of Aperture's (tools/connectors/gateway/
 # config.py). See disabled_toolsets above for manage_connections.

@@ -3,9 +3,9 @@
 # llama-server. With it, a request that fills num_ctx makes llama-server
 # keep only the first 4 tokens, drop the next 65533 (system prompt and the
 # user's request with them) and keep generating. On 2026-10-19/20 that
-# happened 45 times in long homelab-agent turns, and qwen, with no
+# happened 45 times in long agent turns (then kagent's homelab-agent), and qwen, with no
 # instructions left, opened a PR of invented Talos config (#2263). Shift can
-# only be turned off per request on the native API (`shift`); kagent uses
+# only be turned off per request on the native API (`shift`); the agents use
 # /v1/chat/completions, which has no such field. Off, a full context is an
 # error the agent sees instead of silent amnesia.
 #

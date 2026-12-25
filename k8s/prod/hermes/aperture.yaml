@@ -1,7 +1,4 @@
 ---
-# Copy of k8s/prod/kagent/tailscale.yaml's Aperture Service while both run;
-# kagent's copy goes with kagent.
-#
 # Cluster -> Aperture, without a tailscale egress proxy.
 #
 # Every node runs the tailscale Talos extension and is itself a tailnet
@@ -17,7 +14,7 @@
 #
 # The alternative - tailscale.com/tailnet-fqdn on an ExternalName Service -
 # makes the operator run a proxy pod that joins the tailnet as its own device
-# (kagent-aperture). That device mirrors Aperture's entire HTTP surface under
+# (hermes-aperture). That device mirrors Aperture's entire HTTP surface under
 # its own MagicDNS name to anyone whose acls let them reach it, and argocd
 # then fights the operator over the externalName it rewrites. Not worth it for
 # a DNS lookup we can satisfy here.

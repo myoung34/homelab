@@ -151,10 +151,9 @@ network-optimizer.
   it serves a request, which reads as a crashloop with no useful log.
   Select on the NFD label rather than a hostname.
 - Talos enforces PodSecurity `baseline` cluster-wide, so no privileged
-  containers. Talos defaults `user.max_user_namespaces` to 0; this repo
-  raises it to 11255 (terraform/talos/templates/
-  install-disk-and-hostname.yaml.tmpl), left over from the agents' old
-  bash sandbox. Hermes's terminal runs unsandboxed in its pod.
+  containers. Talos's default `user.max_user_namespaces` of 0 applies (no
+  unprivileged user namespaces). Hermes's terminal runs unsandboxed in
+  its pod.
 - Talos and terraform: before you change anything under terraform/talos
   (a Talos or Kubernetes upgrade, a template, a node), curl
   terraform/talos/AGENTS.md and follow it. It holds the upgrade order,

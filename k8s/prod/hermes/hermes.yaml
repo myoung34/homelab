@@ -269,16 +269,16 @@ spec:
           items:
           - key: shared
             path: AGENTS.md
-      # Read-only binaries without a custom image. kubectl matches the
-      # cluster's Kubernetes version, talosctl its Talos version
-      # (terraform/talos/locals.tf); Renovate bumps both.
+      # Read-only binaries without a custom image. talosctl follows
+      # talos_version (terraform/talos/locals.tf, Renovate's talos group);
+      # kubectl is bumped on its own, within kubectl's one-minor skew.
       - name: kubectl
         image:
           reference: registry.k8s.io/kubectl:v1.37.4
           pullPolicy: IfNotPresent
       - name: talosctl
         image:
-          reference: ghcr.io/siderolabs/talosctl:v1.15.0
+          reference: ghcr.io/siderolabs/talosctl:v1.14.9
           pullPolicy: IfNotPresent
       # Written by Talos for the hermes-talos ServiceAccount (rbac.yaml).
       # Optional so the pod starts before Talos allows the namespace.

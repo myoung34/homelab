@@ -47,7 +47,6 @@ skills:
   external_dirs:
     - /opt/hermes-skills/homelab
 
-# Same tools homelab-agent had (k8s/prod/kagent/homelab-agent.yaml).
 # Datadog's keys come from this profile's own .env (hermes-datadog,
 # vault.yaml): a profile's ${VAR}s never resolve from the pod environment.
 # The hosted connector tools themselves (connectors__<app>__*), which tool
