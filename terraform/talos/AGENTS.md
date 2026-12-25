@@ -14,6 +14,14 @@ in `templates/`.
 the generator's defaults and its document format, so bumping it changes the
 base config every node gets, even with no template edits.
 
+The generator is the `pkg/machinery` bundled in the talos provider
+(`go.mod` of the locked provider release), not `talos_version`'s. When the
+provider lags, the base keeps the older shape and patches can't use document
+kinds the provider's machinery doesn't know (they fail with "not registered"
+at plan). Example: provider 0.12.0 bundles machinery v1.14.0, so on Talos 1.15
+etcd stays in `.cluster.etcd` (deprecated, still supported) and
+`EtcdMemberConfig` can't be used until a provider with machinery 1.15 ships.
+
 ## Validate every change
 
 Run `terraform/talos/validate.sh` before opening a PR. It renders every
