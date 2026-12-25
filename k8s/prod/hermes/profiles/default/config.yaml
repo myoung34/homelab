@@ -38,6 +38,10 @@ terminal:
 # No vision model is loaded; Slack is text only for now.
 agent:
   disabled_toolsets:
+    # Hermes's own Nous Portal connectors (manage_connections,
+    # connectors__*): Google, Gmail etc. would authorize through Nous's
+    # hosted service. Aperture's MCP tools are the only path to them.
+    - connections
     - terminal
     - code_execution
     - file
@@ -49,6 +53,13 @@ agent:
 
 # Aperture authenticates by tailnet identity (aperture.yaml). Same tools
 # general-agent had (k8s/prod/kagent/general-agent.yaml).
+# The hosted connector tools themselves (connectors__<app>__*), which tool
+# search otherwise finds ahead of Aperture's (tools/connectors/gateway/
+# config.py). See disabled_toolsets above for manage_connections.
+tools:
+  connectors:
+    enabled: false
+
 mcp_servers:
   aperture:
     url: "http://aperture.hermes.svc.cluster.local/v1/mcp"
