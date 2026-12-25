@@ -24,12 +24,7 @@ locals {
   #   curl -X POST --data-binary @bare.yaml https://factory.talos.dev/schematics
   # and drop the returned "id" in below.
   bare_metal_sha   = "c74594ca0d5f8b6fe7e6a73c1258da7dd48cf8278684f4d40b996a248635fb95" # pragma: allowlist secret
-  # Held on v1.14.9: Talos 1.15's nvidia-container-toolkit drops the
-  # containerd "nvidia" runtime (siderolabs/extensions e9498f6ad) for the
-  # GPU Operator over NRI/CDI, which breaks runtimeClassName: nvidia in
-  # k8s/prod/nvidia-device-plugin and k8s/prod/ollama. Unpin with that
-  # migration.
-  bare_metal_image = "factory.talos.dev/installer/${local.bare_metal_sha}:v1.14.9"
+  bare_metal_image = "factory.talos.dev/installer/${local.bare_metal_sha}:${local.talos_version}"
 
   extensions = {
     tailscale = {
