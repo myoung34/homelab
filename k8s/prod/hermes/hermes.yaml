@@ -81,7 +81,7 @@ spec:
       # so Hermes can write state.db, sessions and repo downloads there.
       initContainers:
       - name: prepare-dirs
-        image: nousresearch/hermes-agent:v1.0.8
+        image: nousresearch/hermes-agent:v1.1.1
         command:
         - sh
         - -c
@@ -92,6 +92,9 @@ spec:
           # /opt/data too: on a fresh or restored PVC it is root-owned
           # until stage2 runs, and install-plugins (uid 10000) runs first.
           chown 10000:10000 /opt/data /opt/data/profiles /opt/data/profiles/* /opt/hermes-work /opt/hermes-work/*
+          # The stage2 hook (root) installs bundled plugins on first boot and
+          # leaves /opt/data/plugins root-owned, which blocks install-plugins.
+          if [ -d /opt/data/plugins ]; then chown -R 10000:10000 /opt/data/plugins; fi
         volumeMounts:
         - name: data
           mountPath: /opt/data
@@ -105,7 +108,7 @@ spec:
       # must not block the pod: delegate_task then fails loudly instead of
       # running on the wrong route.
       - name: install-plugins
-        image: nousresearch/hermes-agent:v1.0.8
+        image: nousresearch/hermes-agent:v1.1.1
         command:
         - sh
         - -c
@@ -126,6 +129,12 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /opt/data
+        # Same config as the gateway, not the stale copy stage2 seeded on
+        # the PVC.
+        - name: profile-default
+          mountPath: /opt/data/config.yaml
+          subPath: config.yaml
+          readOnly: true
       containers:
       - name: hermes
         image: nousresearch/hermes-agent:v1.1.1

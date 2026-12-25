@@ -149,6 +149,13 @@
         "NousResearch/hermes-official-plugins"
       ],
       "automerge": false
+    },
+    {
+      "description": "Hermes image bumps change _config_version; set it in k8s/prod/hermes/profiles/*/config.yaml to the new image's cli-config.yaml.example value before merging",
+      "matchDepNames": [
+        "nousresearch/hermes-agent"
+      ],
+      "automerge": false
     }
   ],
   "customManagers": [

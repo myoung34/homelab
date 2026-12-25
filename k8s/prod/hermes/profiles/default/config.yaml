@@ -1,10 +1,10 @@
 # Default profile: the Slack bot (@hermes_agent). Mounted read-only at
 # /opt/data/config.yaml; git is the source of truth.
 #
-# Matches the image's cli-config.yaml.example (v1.0.8). Without it Hermes
+# Matches the image's cli-config.yaml.example (v1.1.1). Without it Hermes
 # treats the file as pre-v12 and tries to migrate it, which fails on the
 # read-only mount. Bump with the image.
-_config_version: 60
+_config_version: 61
 
 # One gateway serves every profile. Set explicitly: with it unset and more
 # than one profile, Hermes writes it into this file at boot

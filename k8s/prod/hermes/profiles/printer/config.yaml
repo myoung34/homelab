@@ -2,7 +2,7 @@
 # (Slack) profile via profile_routes. Mounted read-only at
 # /opt/data/profiles/printer/config.yaml. Prompt in SOUL.md, procedures in
 # skills/printer/, plus the homelab PR skills for k8s/prod/klipper PRs.
-_config_version: 60
+_config_version: 61
 
 # qwen on the R9700 (k8s/prod/ollama/ollama.yaml, 131k context).
 model:
