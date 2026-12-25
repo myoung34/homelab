@@ -1,33 +1,43 @@
 # Hermes Agent (github.com/NousResearch/hermes-agent)
 
-Always-on watcher bot for estate sales nearby, flight prices on upcoming
-trips, and retail sales on watch-listed items. Hermes brings the pieces
-this estate otherwise wires by hand: a built-in cron scheduler with
-`--deliver` targets, persistent memory/skills, and a Slack gateway
-(Socket Mode - dials out, no ingress).
+The homelab's one assistant, behind one Slack bot (`@hermes_agent`).
 
-## What runs
+| Where you post | Profile | Model | Tools |
+|---|---|---|---|
+| DMs, `#general` | default | LFM2.5-24B (ollama-general, RTX 2070) | web, Calendar, Zapier (Aperture), cron |
+| `#homelab` | homelab | qwen4 (ollama, R9700) | read-only kubectl/talosctl, GitHub (Aperture), Datadog |
+| `#printers` | printer | qwen4 | curl to Moonraker, read-only kubectl, GitHub (Aperture), Datadog |
 
-- One Deployment, one replica, `gateway run`.
-- Image `nousresearch/hermes-agent:v1.0.8` (multi-arch amd64/arm64).
-- Model: LFM2.5-24B on ollama-general (cluster41, RTX 2070 SUPER) - the
-  same model general-agent uses, via Hermes' `custom` OpenAI-compatible
-  provider pointed at the in-cluster Ollama Service.
-- State: Longhorn PVC `hermes-data` at `/opt/data` (sessions, memories,
-  skills, cron definitions). Not re-pullable - this is the data.
-- Secrets: Vault KV v2 path `hermes-slack`
-  (`SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `SLACK_ALLOWED_USERS`,
-  `SLACK_HOME_CHANNEL`), same pattern as kagent.
+Routing is `gateway.profile_routes` in `profiles/default/config.yaml`
+(Slack channel ID -> profile). Hermes's model-judged delegation
+(`delegate_task` with `profile_routes`) was tried first and dropped:
+neither model used it.
 
-## Before it does anything useful
+## Layout
 
-1. Vault: create the `hermes-slack` policy and k8s auth role (from the
-   repo root, `nomad/restore-vault-acl.sh` writes both from `vault.yaml`)
-   and write the four keys at KV path `hermes-slack`. The pod won't start until that
-   Secret exists. `SLACK_HOME_CHANNEL` is a channel ID (`C...`); cron
-   jobs with `--deliver slack` post there. The Slack app itself: follow
-   upstream `slack.md` (Socket Mode, xapp- token).
-2. No Service or Ingress: Slack dials out, and the API server (8642)
-   is only for the kubelet's probes.
-3. Watch jobs are Hermes cron entries (`hermes cron add ... --deliver`),
-   created inside the pod or via the gateway - not Argo CronWorkflows.
+- `hermes.yaml`: Namespace, PVC `hermes-data` (`/opt/data`: sessions,
+  memory, cron jobs; not re-pullable), Deployment (`gateway run`, one
+  process serves every profile), read-only kubectl/talosctl image volumes.
+- `profiles/<name>/{config.yaml,SOUL.md}`: each profile's config and
+  prompt, mounted read-only. `_config_version` must match the image's
+  `cli-config.yaml.example`; Renovate won't automerge Hermes bumps for that
+  reason.
+- `skills/<role>/<skill>/SKILL.md`: procedures each role profile loads on
+  demand (`skills.external_dirs`).
+- `vault.yaml`: one auth role `hermes` for `secret/hermes-slack` (Slack
+  bot/app tokens, allowed users, home channel), `secret/datadog` (rendered
+  as the role profiles' `.env`) and `secret/agent-memory`.
+- `rbac.yaml`: read-only ClusterRole `hermes-read` and the Talos
+  `os:reader` ServiceAccount.
+- `aperture.yaml`: in-cluster name for Aperture on the tailnet.
+- `agent-memory.yaml`: hourly copy of Mark's Obsidian `Marc/Agents/*.md`
+  notes into a ConfigMap; the `shared` note is every profile's AGENTS.md.
+
+## Setup outside git
+
+- Vault: `nomad/restore-vault-acl.sh` (repo root) writes the `hermes`
+  policy and role from `vault.yaml`; the KV values are set by hand.
+- Slack app: Socket Mode (upstream `slack.md`); the bot must be invited to
+  `#homelab` and `#printers`.
+- Talos: `hermes` is in `allowedKubernetesNamespaces`
+  (`terraform/talos/templates/controlplane.yaml.tmpl`).

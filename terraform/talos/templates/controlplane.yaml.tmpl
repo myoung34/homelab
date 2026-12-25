@@ -25,13 +25,11 @@ apiVersion: v1alpha1
 kind: KubeTalosAPIAccessConfig
 allowedRoles:
   - os:admin
-  # Read-only talosctl for homelab-agent (k8s/prod/kagent/talos.yaml) and
-  # Hermes's homelab profile (k8s/prod/hermes/rbac.yaml).
+  # Read-only talosctl for Hermes's homelab profile (k8s/prod/hermes/rbac.yaml).
   - os:reader
 allowedKubernetesNamespaces:
   - argocd
   - hermes
-  - kagent
 ---
 apiVersion: v1alpha1
 kind: KubeAPIServerConfig

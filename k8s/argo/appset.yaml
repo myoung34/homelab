@@ -26,8 +26,7 @@ spec:
         # Kubernetes default of 10. Applied here rather than per app so every
         # Deployment Argo renders gets it, including the ones helm charts
         # template. It does not reach Deployments that a controller creates
-        # at runtime, e.g. kagent's per-Agent ones - the Agent CRD has no
-        # field for it.
+        # at runtime.
         kustomize:
           patches:
             - target:

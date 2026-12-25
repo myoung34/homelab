@@ -241,9 +241,10 @@ spec:
         # the node sits at ~8GB used of 32GB (2026-10-15). The old 1GiB cap
         # now held nothing useful. In 24h llama-server skipped caching 85
         # prompt states (median 3.2GiB, max 3.7GiB) and fully re-read the
-        # prompt 80 times, mostly when homelab-agent and printer-agent take
-        # turns, which every homelab -> printer delegation does. 8GiB, the
-        # llama-server default, holds both agents' prompts at once. 8
+        # prompt 80 times, mostly when kagent's homelab-agent and
+        # printer-agent took turns; Hermes's homelab and printer profiles
+        # alternate the same way. 8GiB, the llama-server default, holds both
+        # prompts at once. 8
         # checkpoints (~600MiB) is plenty for append-only agent turns.
         - name: LLAMA_ARG_CACHE_RAM
           value: "8192"

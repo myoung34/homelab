@@ -6,8 +6,7 @@ description: Before reading or editing files in a GitHub repo: download the repo
 ## Reading and editing files in a repo
 
 GitHub_get_file_contents does NOT give you a file's body. It returns the
-bytes in an MCP EmbeddedResource block that the agent runtime may drop
-(observed under kagent), so all that
+bytes in an MCP EmbeddedResource block that the agent runtime may drop, so all that
 reaches you is "successfully downloaded text file (SHA: ...)". Use it
 for directory listings (plain JSON, unaffected) and for a file's blob
 SHA - never as a way to read a file.

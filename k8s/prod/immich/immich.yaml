@@ -53,7 +53,7 @@ spec:
       # ollama-general needs its only NVIDIA GPU. The server reads the
       # library over NFS and still serves from an arm64 board (direct play,
       # slower transcodes); cluster41 stays the fallback.
-      # Required: ATOMICS or amd64, same as kagent's UI. The Pi 4s are
+      # Required: ATOMICS or amd64. The Pi 4s are
       # ARMv8.0 without LSE atomics; an arm64 image built for ARMv8.1+
       # passes its probe and then SIGILLs serving a request.
       affinity:
