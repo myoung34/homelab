@@ -274,7 +274,7 @@ spec:
       # kubectl is bumped on its own, within kubectl's one-minor skew.
       - name: kubectl
         image:
-          reference: registry.k8s.io/kubectl:v1.37.4
+          reference: registry.k8s.io/kubectl:v1.38.0
           pullPolicy: IfNotPresent
       - name: talosctl
         image:
