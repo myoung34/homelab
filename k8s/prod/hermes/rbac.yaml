@@ -4,9 +4,9 @@
 # server gets with readOnly: true (k8s/prod/kagent/kustomization.yaml),
 # with longhorn.io's resources listed instead of '*':
 # get/list/watch only, no Secrets. The built-in view role is not enough: it
-# has no nodes. Every profile in the pod can reach this token; the default
-# (Slack) profile is told to delegate cluster work rather than use it
-# (profiles/default/SOUL.md).
+# has no nodes. The default profile has no terminal, code or file tools,
+# so only the homelab and printer profiles use it
+# (profiles/default/config.yaml).
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:

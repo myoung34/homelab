@@ -1,8 +1,9 @@
-# Hermes Agent (NousResearch/hermes-agent): the one assistant. A single
-# Slack bot (@hermes_agent, the default profile) on LFM that hands homelab
-# and printer work to the homelab and printer profiles on qwen
-# (profile_routes delegation), plus cron watch jobs. One Deployment running
-# `gateway run`, which serves every profile in one process.
+# Hermes Agent (NousResearch/hermes-agent): the one assistant, behind one
+# Slack bot (@hermes_agent). DMs and #general go to the default profile on
+# LFM; #homelab and #printers go to the homelab and printer profiles on
+# qwen (gateway.profile_routes in profiles/default/config.yaml); plus cron
+# watch jobs. One Deployment running `gateway run`, which serves every
+# profile in one process.
 #
 # Image: nousresearch/hermes-agent, multi-arch (amd64 + arm64 on Docker
 # Hub), pinned by tag; Renovate's docker manager tracks it like every
@@ -89,52 +90,12 @@ spec:
           set -eu
           for p in homelab printer; do mkdir -p /opt/data/profiles/$p; done
           for p in default homelab printer; do mkdir -p /opt/hermes-work/$p; done
-          # /opt/data too: on a fresh or restored PVC it is root-owned
-          # until stage2 runs, and install-plugins (uid 10000) runs first.
-          chown 10000:10000 /opt/data /opt/data/profiles /opt/data/profiles/* /opt/hermes-work /opt/hermes-work/*
-          # The stage2 hook (root) installs bundled plugins on first boot and
-          # leaves /opt/data/plugins root-owned, which blocks install-plugins.
-          if [ -d /opt/data/plugins ]; then chown -R 10000:10000 /opt/data/plugins; fi
+          chown 10000:10000 /opt/data/profiles /opt/data/profiles/* /opt/hermes-work /opt/hermes-work/*
         volumeMounts:
         - name: data
           mountPath: /opt/data
         - name: work
           mountPath: /opt/hermes-work
-      # advanced-delegation (profile_routes) from NousResearch/hermes-
-      # official-plugins (MIT), pinned by commit; Renovate bumps the ref.
-      # Installs into /opt/data/plugins on the PVC. It is turned on by
-      # plugins.enabled in profiles/default/config.yaml, since the read-only
-      # config mount hides whatever --enable would write. A failed install
-      # must not block the pod: delegate_task then fails loudly instead of
-      # running on the wrong route.
-      - name: install-plugins
-        image: nousresearch/hermes-agent:v1.1.1
-        command:
-        - sh
-        - -c
-        - |
-          /opt/hermes/.venv/bin/hermes plugins install \
-            NousResearch/hermes-official-plugins#advanced-delegation \
-            --ref 4ee5f2e99f354acd93753763439c268fa40af808 \
-            --force --no-enable \
-            || echo "advanced-delegation install failed; delegation will refuse" >&2
-        env:
-        - name: HERMES_HOME
-          value: /opt/data
-        - name: HOME
-          value: /opt/data
-        securityContext:
-          runAsUser: 10000
-          runAsGroup: 10000
-        volumeMounts:
-        - name: data
-          mountPath: /opt/data
-        # Same config as the gateway, not the stale copy stage2 seeded on
-        # the PVC.
-        - name: profile-default
-          mountPath: /opt/data/config.yaml
-          subPath: config.yaml
-          readOnly: true
       containers:
       - name: hermes
         image: nousresearch/hermes-agent:v1.1.1
@@ -161,18 +122,6 @@ spec:
           value: /opt/tools/kubectl/bin:/opt/talosctl:/opt/hermes/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
         - name: TALOSCONFIG
           value: /var/run/secrets/talos.dev/config
-        # Datadog MCP headers for the default profile, which resolves
-        # ${VAR}s from the pod env; role profiles read profile.env instead.
-        - name: DD_API_KEY
-          valueFrom:
-            secretKeyRef:
-              name: hermes-datadog
-              key: DD_API_KEY
-        - name: DD_APPLICATION_KEY
-          valueFrom:
-            secretKeyRef:
-              name: hermes-datadog
-              key: DD_APPLICATION_KEY
         # SLACK_BOT_TOKEN, SLACK_APP_TOKEN, SLACK_ALLOWED_USERS and
         # SLACK_HOME_CHANNEL (where cron --deliver slack posts) - the
         # names upstream's Slack gateway reads (apps/docs/content/en/

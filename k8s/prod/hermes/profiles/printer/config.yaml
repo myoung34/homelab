@@ -1,5 +1,5 @@
-# printer profile: reached only as a delegated subagent of the default
-# (Slack) profile via profile_routes. Mounted read-only at
+# printer profile: answers #printers on the shared Slack bot (gateway.profile_routes
+# in profiles/default/config.yaml). Mounted read-only at
 # /opt/data/profiles/printer/config.yaml. Prompt in SOUL.md, procedures in
 # skills/printer/, plus the homelab PR skills for k8s/prod/klipper PRs.
 _config_version: 61
@@ -22,7 +22,7 @@ auxiliary:
 terminal:
   cwd: /opt/hermes-work/printer
 
-# No bot of its own: only the default profile talks to Slack.
+# No bot of its own: replies go through the default profile's bot.
 platforms:
   slack:
     enabled: false
