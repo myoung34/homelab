@@ -1,26 +1,23 @@
-# Hermes Agent (NousResearch/hermes-agent) as an always-on watcher bot:
-# estate sales nearby, flight prices for upcoming trips, retail sales on
-# watch-listed items. One Deployment running `gateway run` - Hermes'
-# built-in cron scheduler + Slack gateway (Socket Mode) - pointed at a
-# local model.
+# Hermes Agent (NousResearch/hermes-agent): the one assistant. A single
+# Slack bot (@hermes_agent, the default profile) on LFM that hands homelab
+# and printer work to the homelab and printer profiles on qwen
+# (profile_routes delegation), plus cron watch jobs. One Deployment running
+# `gateway run`, which serves every profile in one process.
 #
 # Image: nousresearch/hermes-agent, multi-arch (amd64 + arm64 on Docker
 # Hub), pinned by tag; Renovate's docker manager tracks it like every
-# other image here. Pinned at v1.0.8, published 2026-12-20 (GitHub
-# release v1.0.8 and the Docker Hub tag v1.0.8 carry the same number).
+# other image here.
 #
-# Model: LFM2.5-24B on ollama-general (k8s/prod/ollama/general.yaml,
-# cluster41's RTX 2070 SUPER) - the same model general-agent runs. Hermes
-# reaches Ollama through its "custom" OpenAI-compatible provider; see the
-# configmap below.
+# Profiles and skills live in git (profiles/, skills/, kustomization.yaml)
+# and are mounted read-only; the PVC holds only state (sessions, memory,
+# cron jobs, plugins).
 #
-# Slack: the bot/app credentials, allowed users and home channel
-# come from Vault (KV v2 path hermes-slack) via vault.yaml, same pattern
-# as k8s/prod/kagent/vault.yaml. The gateway's own API server key is
-# generated inside the container on first boot and persisted on the PVC
+# Slack: the bot/app credentials, allowed users and home channel come from
+# Vault via vault.yaml. The gateway's own API server key is generated inside
+# the container on first boot and persisted on the PVC
 # (docker/stage2-hook.sh at v1.0.8 generates a >=16-char key when the
-# container environment doesn't carry one); the API server starts
-# whenever that key exists (gateway/config_env.py).
+# container environment doesn't carry one); the API server starts whenever
+# that key exists (gateway/config_env.py).
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -51,7 +48,7 @@ kind: Deployment
 metadata:
   name: hermes
   annotations:
-    configmap.reloader.stakater.com/reload: hermes-config
+    configmap.reloader.stakater.com/reload: hermes-profile-default,hermes-profile-homelab,hermes-profile-printer,hermes-skills-homelab,hermes-skills-printer,agent-memory
     secret.reloader.stakater.com/reload: hermes-slack,hermes-datadog
 spec:
   replicas: 1
@@ -78,6 +75,57 @@ spec:
       securityContext:
         seccompProfile:
           type: RuntimeDefault
+      # kubelet creates subPath mount points as root. Create the role
+      # profiles' homes (on the PVC) and every profile's scratch dir (the
+      # work emptyDir) first, owned by the hermes user (HERMES_UID below),
+      # so Hermes can write state.db, sessions and repo downloads there.
+      initContainers:
+      - name: prepare-dirs
+        image: nousresearch/hermes-agent:v1.0.8
+        command:
+        - sh
+        - -c
+        - |
+          set -eu
+          for p in homelab printer; do mkdir -p /opt/data/profiles/$p; done
+          for p in default homelab printer; do mkdir -p /opt/hermes-work/$p; done
+          # /opt/data too: on a fresh or restored PVC it is root-owned
+          # until stage2 runs, and install-plugins (uid 10000) runs first.
+          chown 10000:10000 /opt/data /opt/data/profiles /opt/data/profiles/* /opt/hermes-work /opt/hermes-work/*
+        volumeMounts:
+        - name: data
+          mountPath: /opt/data
+        - name: work
+          mountPath: /opt/hermes-work
+      # advanced-delegation (profile_routes) from NousResearch/hermes-
+      # official-plugins (MIT), pinned by commit; Renovate bumps the ref.
+      # Installs into /opt/data/plugins on the PVC. It is turned on by
+      # plugins.enabled in profiles/default/config.yaml, since the read-only
+      # config mount hides whatever --enable would write. A failed install
+      # must not block the pod: delegate_task then fails loudly instead of
+      # running on the wrong route.
+      - name: install-plugins
+        image: nousresearch/hermes-agent:v1.0.8
+        command:
+        - sh
+        - -c
+        - |
+          /opt/hermes/.venv/bin/hermes plugins install \
+            NousResearch/hermes-official-plugins#advanced-delegation \
+            --ref 4ee5f2e99f354acd93753763439c268fa40af808 \
+            --force --no-enable \
+            || echo "advanced-delegation install failed; delegation will refuse" >&2
+        env:
+        - name: HERMES_HOME
+          value: /opt/data
+        - name: HOME
+          value: /opt/data
+        securityContext:
+          runAsUser: 10000
+          runAsGroup: 10000
+        volumeMounts:
+        - name: data
+          mountPath: /opt/data
       containers:
       - name: hermes
         image: nousresearch/hermes-agent:v1.1.1
@@ -104,6 +152,18 @@ spec:
           value: /opt/tools/kubectl/bin:/opt/talosctl:/opt/hermes/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
         - name: TALOSCONFIG
           value: /var/run/secrets/talos.dev/config
+        # Datadog MCP headers for the default profile, which resolves
+        # ${VAR}s from the pod env; role profiles read profile.env instead.
+        - name: DD_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: hermes-datadog
+              key: DD_API_KEY
+        - name: DD_APPLICATION_KEY
+          valueFrom:
+            secretKeyRef:
+              name: hermes-datadog
+              key: DD_APPLICATION_KEY
         # SLACK_BOT_TOKEN, SLACK_APP_TOKEN, SLACK_ALLOWED_USERS and
         # SLACK_HOME_CHANNEL (where cron --deliver slack posts) - the
         # names upstream's Slack gateway reads (apps/docs/content/en/
@@ -111,9 +171,6 @@ spec:
         envFrom:
         - secretRef:
             name: hermes-slack
-        # DD_API_KEY / DD_APPLICATION_KEY for the Datadog MCP server.
-        - secretRef:
-            name: hermes-datadog
         ports:
         - name: api
           containerPort: 8642
@@ -140,13 +197,66 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /opt/data
-        # Model config: the stage2 hook seeds /opt/data/config.yaml from
-        # the image's cli-config.yaml.example on first boot, then the
-        # file would be immutable from git's point of view. Mounting the
-        # ConfigMap over it wins instead - the seeded copy is just ignored.
-        - name: config
+        # Profiles come from git (profiles/<name>/, kustomization.yaml).
+        # The stage2 hook seeds /opt/data/config.yaml on first boot; the
+        # read-only mounts win, so the seeded copies are ignored. subPath
+        # mounts never see ConfigMap updates: the reloader annotation
+        # restarts the pod instead.
+        - name: profile-default
           mountPath: /opt/data/config.yaml
           subPath: config.yaml
+          readOnly: true
+        - name: profile-default
+          mountPath: /opt/data/SOUL.md
+          subPath: SOUL.md
+          readOnly: true
+        - name: profile-homelab
+          mountPath: /opt/data/profiles/homelab/config.yaml
+          subPath: config.yaml
+          readOnly: true
+        - name: profile-homelab
+          mountPath: /opt/data/profiles/homelab/SOUL.md
+          subPath: SOUL.md
+          readOnly: true
+        - name: hermes-datadog
+          mountPath: /opt/data/profiles/homelab/.env
+          subPath: profile.env
+          readOnly: true
+        - name: skills-homelab
+          mountPath: /opt/hermes-skills/homelab
+          readOnly: true
+        - name: profile-printer
+          mountPath: /opt/data/profiles/printer/config.yaml
+          subPath: config.yaml
+          readOnly: true
+        - name: profile-printer
+          mountPath: /opt/data/profiles/printer/SOUL.md
+          subPath: SOUL.md
+          readOnly: true
+        - name: hermes-datadog
+          mountPath: /opt/data/profiles/printer/.env
+          subPath: profile.env
+          readOnly: true
+        - name: skills-printer
+          mountPath: /opt/hermes-skills/printer
+          readOnly: true
+        # Scratch dirs, each profile's terminal.cwd. Hermes loads AGENTS.md
+        # (Mark's Obsidian "shared" note) from the working directory at
+        # session start. subPath, so the reloader annotation restarts the
+        # pod when the hourly sync changes the note.
+        - name: work
+          mountPath: /opt/hermes-work
+        - name: agent-memory
+          mountPath: /opt/hermes-work/default/AGENTS.md
+          subPath: AGENTS.md
+          readOnly: true
+        - name: agent-memory
+          mountPath: /opt/hermes-work/homelab/AGENTS.md
+          subPath: AGENTS.md
+          readOnly: true
+        - name: agent-memory
+          mountPath: /opt/hermes-work/printer/AGENTS.md
+          subPath: AGENTS.md
           readOnly: true
         - name: kubectl
           mountPath: /opt/tools/kubectl
@@ -161,9 +271,46 @@ spec:
       - name: data
         persistentVolumeClaim:
           claimName: hermes-data
-      - name: config
+      - name: profile-default
         configMap:
-          name: hermes-config
+          name: hermes-profile-default
+      - name: profile-homelab
+        configMap:
+          name: hermes-profile-homelab
+      - name: skills-homelab
+        configMap:
+          name: hermes-skills-homelab
+          items:
+          - key: homelab-pull-requests
+            path: homelab-pull-requests/SKILL.md
+          - key: homelab-repo-files
+            path: homelab-repo-files/SKILL.md
+      - name: profile-printer
+        configMap:
+          name: hermes-profile-printer
+      - name: skills-printer
+        configMap:
+          name: hermes-skills-printer
+          items:
+          - key: printer-query
+            path: printer-query/SKILL.md
+          - key: printer-changes
+            path: printer-changes/SKILL.md
+      # DD_API_KEY / DD_APPLICATION_KEY as a dotenv file (vault.yaml).
+      - name: hermes-datadog
+        secret:
+          secretName: hermes-datadog  # pragma: allowlist secret
+      - name: work
+        emptyDir: {}
+      # Mark's Obsidian "shared" note (agent-memory.yaml). Optional so the
+      # pod starts before the CronJob's first run.
+      - name: agent-memory
+        configMap:
+          name: agent-memory
+          optional: true
+          items:
+          - key: shared
+            path: AGENTS.md
       # Read-only binaries without a custom image. kubectl matches the
       # cluster's Kubernetes version, talosctl its Talos version
       # (terraform/talos/locals.tf); Renovate bumps both.
@@ -181,26 +328,3 @@ spec:
         secret:
           secretName: hermes-talos  # pragma: allowlist secret
           optional: true
----
-# Hermes' model config, mounted at /opt/data/config.yaml.
-#
-# "custom" is the provider alias for any OpenAI-compatible endpoint -
-# upstream maps "ollama", "vllm" and "llamacpp" to it (cli-config.yaml.
-# example at v1.0.8). The OpenAI client insists on an API key even when
-# the server ignores it, so the key is a dummy - same trick as
-# k8s/prod/kagent/modelconfig-qwen.yaml.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: hermes-config
-data:
-  config.yaml: |
-    # Matches the image's cli-config.yaml.example (v1.0.8). Without it
-    # Hermes treats the file as pre-v12 and tries to migrate it, which
-    # fails on this read-only mount. Bump with the image.
-    _config_version: 60
-    model:
-      default: "lfm2.5-24b:agent"
-      provider: "custom"
-      base_url: "http://ollama-general.ollama.svc.cluster.local:11434/v1"
-      api_key: "ollama-ignores-keys"  # pragma: allowlist secret
