@@ -62,6 +62,10 @@ agent:
 tools:
   connectors:
     enabled: false
+  # LFM can't drive the tool_search bridge: it puts job names where the
+  # tool name goes. Keep every tool directly callable (~4.5k tokens of 64k).
+  tool_search:
+    enabled: "off"
 
 mcp_servers:
   aperture:
