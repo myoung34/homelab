@@ -64,6 +64,9 @@ spec:
         app: hermes
     spec:
       serviceAccountName: hermes
+      # Above restart_drain_timeout (300) + Hermes's 60s watchdog
+      # (profiles/default/config.yaml); idle pods still exit at once.
+      terminationGracePeriodSeconds: 400
       # The homelab and printer profiles' kubectl uses this token, bound to
       # the read-only hermes-read ClusterRole (rbac.yaml).
       automountServiceAccountToken: true
@@ -122,6 +125,12 @@ spec:
           value: /opt/tools/kubectl/bin:/opt/talosctl:/opt/hermes/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
         - name: TALOSCONFIG
           value: /var/run/secrets/talos.dev/config
+        # s6-overlay kills services 3s after SIGTERM by default, before
+        # Hermes can drain. Give the gateway the drain window, then 15s.
+        - name: S6_SERVICES_GRACETIME
+          value: "370000"
+        - name: S6_KILL_GRACETIME
+          value: "15000"
         # SLACK_BOT_TOKEN, SLACK_APP_TOKEN, SLACK_ALLOWED_USERS and
         # SLACK_HOME_CHANNEL (where cron --deliver slack posts) - the
         # names upstream's Slack gateway reads (apps/docs/content/en/

@@ -37,6 +37,10 @@ terminal:
 # no business with them.
 # No vision model is loaded; Slack is text only for now.
 agent:
+  # Let an in-flight turn finish on SIGTERM (rollouts: Renovate bumps,
+  # reloader). Default 0 interrupts it. Hermes's shutdown watchdog adds
+  # 60s, so hermes.yaml's s6 and pod grace periods sit above 360s.
+  restart_drain_timeout: 300
   disabled_toolsets:
     # Hermes's own Nous Portal connectors (manage_connections,
     # connectors__*): Google, Gmail etc. would authorize through Nous's
