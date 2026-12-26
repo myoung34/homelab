@@ -46,7 +46,8 @@ spec:
       # requests nvidia.com/gpu and runs the CUDA image, so it only ever sees
       # the NVIDIA card; the ROCm pod requests amd.com/gpu and never gets
       # /dev/nvidia*. The 2070 needs the NVIDIA Talos extensions
-      # (terraform/talos/bare.yaml) and k8s/prod/nvidia-device-plugin.
+      # (terraform/talos/bare.yaml) and k8s/prod/gpu-operator, which injects
+      # the GPU through CDI, so no runtimeClassName.
       #
       # Serves lfm2.5-24b:agent: Liquid AI's LFM2.5-24B-A2B (24B MoE, 2.45B
       # active, 10 of 40 layers attention, always thinks), as unsloth's
@@ -65,7 +66,6 @@ spec:
       # as are the tailnet Ingress (ollama-gp.king-gila.ts.net,
       # tailscale.yaml) and Aperture's "ollama-gp" provider pointing at it;
       # Aperture's config lives outside this repo.
-      runtimeClassName: nvidia
       initContainers:
       - name: pull-model
         image: "ollama/ollama:0.40.26"

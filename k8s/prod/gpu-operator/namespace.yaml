@@ -1,0 +1,9 @@
+# privileged: the operator's toolkit, device plugin and validator mount host
+# paths, which the cluster-wide baseline PodSecurity default rejects.
+kind: Namespace
+apiVersion: v1
+metadata:
+  name: gpu-operator
+  labels:
+    name: gpu-operator
+    pod-security.kubernetes.io/enforce: privileged

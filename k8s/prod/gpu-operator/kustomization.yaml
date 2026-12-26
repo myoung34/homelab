@@ -1,0 +1,46 @@
+# NVIDIA GPU support for cluster41's RTX 2070 SUPER. Talos 1.15 dropped the
+# containerd "nvidia" runtime from its nvidia-container-toolkit extension
+# (siderolabs/extensions#1222); the extension now ships only the driver
+# userspace, and the operator installs the toolkit and injects GPUs through
+# CDI via an NRI plugin, so pods need no runtimeClassName. Values follow
+# https://docs.siderolabs.com/talos/v1.15/configure-your-talos-cluster/hardware-and-drivers/nvidia-gpu-proprietary
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: gpu-operator
+
+resources:
+  - namespace.yaml
+
+helmCharts:
+- name: gpu-operator
+  releaseName: gpu-operator
+  version: v26.7.3
+  includeCRDs: true
+  repo: https://helm.ngc.nvidia.com/nvidia
+  namespace: gpu-operator
+  valuesInline:
+    # Talos ships the kernel modules and driver userspace as extensions
+    # (terraform/talos/bare.yaml) under /usr/local.
+    driver:
+      enabled: false
+    hostPaths:
+      driverInstallDir: /usr/local
+    # /usr is read-only on Talos; /var is writable.
+    toolkit:
+      enabled: true
+      installDir: /var/lib/nvidia
+    cdi:
+      enabled: true
+      nriPluginEnabled: true
+    # k8s/prod/node-feature-discovery already runs NFD; its nvidia-gpu rule
+    # adds the pci-10de.present label the operator selects GPU nodes by.
+    nfd:
+      enabled: false
+    # Not used here: no Prometheus to scrape DCGM, no MIG on Turing, and the
+    # device plugin is all ollama-general needs.
+    dcgmExporter:
+      enabled: false
+    migManager:
+      enabled: false
+    gfd:
+      enabled: false
