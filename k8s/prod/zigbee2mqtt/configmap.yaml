@@ -66,7 +66,7 @@ data:
       '0xffffb40e0605214d':
         friendly_name: wall-1
         description: THIRDREALITY 3RSP02028BZ location:liams room
-      '0xffffb40e0605366d':
+      '0xffffb40e060a2044':
         friendly_name: wall-2
         description: THIRDREALITY 3RSP02028BZ location:basement deck light
       '0xffffb40e06054321':
