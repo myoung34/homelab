@@ -2,6 +2,15 @@ job "minio" {
   datacenters = ["dc1"]
 
   group "minio" {
+    # Vault tokens come from OpenBao on this same node. After a reboot the
+    # login can fail before OpenBao is up; Nomad then fails the task outright
+    # (the restart policy is skipped), so retry on a flat 30s rather than the
+    # default exponential backoff that grows to 1h across reboots.
+    reschedule {
+      delay          = "30s"
+      delay_function = "constant"
+      unlimited      = true
+    }
 
     network {
       port "api" {
