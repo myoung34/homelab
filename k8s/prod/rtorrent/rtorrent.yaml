@@ -97,7 +97,7 @@ spec:
       # dropping everything that is not wireguard before rtorrent's first
       # packet. If the tunnel drops later, traffic is blocked, not leaked.
       - name: gluetun
-        image: qmcgaw/gluetun:v3.41.3
+        image: qmcgaw/gluetun:v3.41.4
         restartPolicy: Always
         # An abrupt gluetun exit leaves its wireguard ip rules in the shared
         # pod netns; every restart then fails "adding IPv6 rule: file exists".
