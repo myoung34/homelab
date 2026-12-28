@@ -85,7 +85,7 @@ spec:
       # so Hermes can write state.db, sessions and repo downloads there.
       initContainers:
       - name: prepare-dirs
-        image: nousresearch/hermes-agent:v1.1.1
+        image: nousresearch/hermes-agent:v1.1.2
         command:
         - sh
         - -c
@@ -101,7 +101,7 @@ spec:
           mountPath: /opt/hermes-work
       containers:
       - name: hermes
-        image: nousresearch/hermes-agent:v1.1.1
+        image: nousresearch/hermes-agent:v1.1.2
         # args, not command: command would replace the image's entrypoint
         # (docker/entrypoint-dispatch.sh -> s6 /init), which is what runs
         # the stage2 bootstrap and execs `hermes gateway run`.
