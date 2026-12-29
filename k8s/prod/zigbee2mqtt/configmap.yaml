@@ -87,6 +87,9 @@ data:
       '0x00158d008c7820d5':
         friendly_name: basement_bath
         description: aqara LUMI LUMI (Water leak sensor) location:basement bathroom
+      '0x00158d008cdd7a11':
+        friendly_name: basement_sink
+        description: aqara LUMI LUMI (Water leak sensor) location:basement sink
       '0x00158d008c782da7':
         friendly_name: storage_room
         description: aqara LUMI LUMI (Water leak sensor) location:storage room
