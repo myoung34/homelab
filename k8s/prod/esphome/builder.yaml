@@ -37,7 +37,7 @@ spec:
       containers:
       - name: esphome-builder
         # Keep in step with the dashboard's image (esphome.yaml).
-        image: "esphome/esphome:2026.12.2"
+        image: "esphome/esphome:2026.12.3"
         args:
         - dashboard
         - /config
