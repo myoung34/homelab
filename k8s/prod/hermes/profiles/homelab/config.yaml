@@ -80,6 +80,7 @@ mcp_servers:
         - GitHub_add_issue_comment
         - GitHub_add_reply_to_pull_request_comment
         - GitHub_request_copilot_review
+        - GitHub_merge_pull_request
         - GitHubActions_actions_list
         - GitHubActions_actions_get
         - GitHubActions_get_job_logs
