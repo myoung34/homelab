@@ -274,13 +274,13 @@ resource "datadog_monitor" "argocd_app_unhealthy" {
   draft_status         = "published"
   evaluation_delay     = 0
   include_tags         = true
-  message              = "ArgoCD app {{name.name}} has been {{health_status.name}} for 1h.\nAlready Healthy when you look = slow rollout, ignore.\n`kubectl get application -n argocd {{name.name}} -o jsonpath='{.status.health}{.status.conditions}'`. Unknown with `context deadline exceeded` on a CRD means the application-controller is CPU-starved (see the CPU saturated monitor).\n@slack-ops"
+  message              = "ArgoCD app {{name.name}} has been {{health_status.name}} for 3h.\nAlready Healthy when you look = slow rollout, ignore.\n`kubectl get application -n argocd {{name.name}} -o jsonpath='{.status.health}{.status.conditions}'`. Unknown with `context deadline exceeded` on a CRD means the application-controller is CPU-starved (see the CPU saturated monitor).\n@slack-ops"
   name                 = "ArgoCD app {{name.name}} is {{health_status.name}}"
   new_group_delay      = 0
   notify_audit         = false
   notify_no_data       = false
-  # 1h: a Datadog chart bump rolls 10 agents and sat at ~30m progressing.
-  query                = "min(last_1h):max:argocd.app_controller.app.info{!health_status:healthy} by {name,health_status} >= 1"
+  # 3h: rollouts sit ~10-30m progressing; back-to-back hermes deploys held Progressing ~1h on 2026-12-29. Only states persisting 3h+ warrant a ping.
+  query                = "min(last_3h):max:argocd.app_controller.app.info{!health_status:healthy} by {name,health_status} >= 1"
   renotify_interval    = 720
   renotify_occurrences = 0
   require_full_window  = true
