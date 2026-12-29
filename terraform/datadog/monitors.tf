@@ -168,6 +168,7 @@ resource "datadog_monitor" "a_unifi_os_update_has_occurred" {
   message                = "A Unifi OS update has occurred \n\n @slack-ops"
   name                   = "A Unifi OS update has occurred"
   new_group_delay        = 0
+  notify_audit           = false
   on_missing_data        = "default"
   query                  = "logs(\"service:unifi \\\"https://fw-download.ubnt.com/\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval      = 0
@@ -184,11 +185,12 @@ resource "datadog_monitor" "error_log_spike" {
   draft_status         = "published"
   evaluation_delay     = 0
   include_tags         = false
-  message              = "Watchdog found an error-log pattern anomaly on {{log_source}}.\n@slack-ops"
+  message              = "Watchdog found an error-log pattern anomaly on {{log_source}} ({{service}}).\n@slack-ops"
   name                 = "A spike in error logs was detected on {{log_source}}"
   new_group_delay      = 0
+  notify_audit         = false
   on_missing_data      = "default"
-  query                = "events(\"source:watchdog tags:\\\"story_category:logs\\\" tags:\\"story_type:logs_pattern_anomaly\\\"\").rollup(\"count\").by(\"story_key,env,service,log_source\").last(\"30m\") > 0"
+  query                = "events(\"source:watchdog tags:\\\"story_category:logs\\\" tags:\\\"story_type:logs_pattern_anomaly\\\"\").rollup(\"count\").by(\"story_key,env,service,log_source\").last(\"30m\") > 0"
   renotify_interval    = 0
   renotify_occurrences = 0
   require_full_window  = false
@@ -255,6 +257,7 @@ resource "datadog_monitor" "a_unifi_device_update_has_occurred" {
   message                = "A unifi device update has occurred\n\n @slack-ops"
   name                   = "A unifi device update has occurred"
   new_group_delay        = 0
+  notify_audit           = false
   on_missing_data        = "default"
   query                  = "logs(\"service:unifi ubnt-dpi-util \\\"version changed\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
   renotify_interval      = 0
@@ -316,6 +319,7 @@ resource "datadog_monitor" "nas_container_stopped" {
   message              = "{{#is_alert}}A container has become stopped on {{host.name}} {{/is_alert}} \n{{#is_alert_recovery}}The container is no longer sotpped on {{host.name}} {{/is_alert_recovery}}  @slack-ops"
   name                 = "A container has become stopped on {{ host.name }}"
   new_group_delay      = 0
+  notify_audit         = false
   on_missing_data      = "default"
   query                = "avg(last_1d):avg:docker.containers.stopped.total{host:bigNASty} > 1.5"
   renotify_interval    = 0
@@ -362,17 +366,16 @@ resource "datadog_monitor" "synology_login_event" {
   name                   = "Synology Login Event"
   new_group_delay        = 0
   notify_audit           = false
-  notify_no_data         = false
   on_missing_data        = "default"
   # DSM web logins: "User [x] from [ip] signed in to [DSM] successfully via
   # [password]." SSH etc. log "logged in successfully via [SSH]" instead;
   # left out on purpose.
-  query                  = "logs(\"service:synology \\\"signed in to [DSM] successfully\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
-  renotify_interval      = 0
-  renotify_occurrences   = 0
-  require_full_window    = false
-  timeout_h              = 0
-  type                   = "log alert"
+  query                = "logs(\"service:synology \\\"signed in to [DSM] successfully\\\"\").index(\"*\").rollup(\"count\").last(\"5m\") > 0"
+  renotify_interval    = 0
+  renotify_occurrences = 0
+  require_full_window  = false
+  timeout_h            = 0
+  type                 = "log alert"
   monitor_thresholds {
     critical = "0"
   }
