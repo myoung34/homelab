@@ -55,6 +55,10 @@ skills:
 tools:
   connectors:
     enabled: false
+  # qwen4 misuses the tool_search bridge (calls tool_call with a bare
+  # GitHub_get_me). Keep every tool directly callable.
+  tool_search:
+    enabled: "off"
 
 mcp_servers:
   aperture:
