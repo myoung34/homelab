@@ -93,6 +93,29 @@ spec:
           set -eu
           for p in homelab printer; do mkdir -p /opt/data/profiles/$p; done
           for p in default homelab printer; do mkdir -p /opt/hermes-work/$p; done
+          # Plugin clones pinned to the SHAs named here (PR #2813): the
+          # gateway runs plugin code with this pod's kubectl, Datadog and
+          # GitHub access, so it must not run code git doesn't name.
+          # Idempotent: only re-clones when the PVC copy sits at a
+          # different SHA (including a half-written clone). A GitHub
+          # outage holds the pod in Init instead of drifting silently;
+          # `hermes plugins update` moves HEAD, but the next restart
+          # pins it back. Promoting a version is a git change: bump the
+          # SHA here.
+          pin_plugin() {
+            name="$1"; repo="$2"; sha="$3"
+            dir="/opt/data/profiles/homelab/plugins/$name"
+            cur=$(git -C "$dir" rev-parse HEAD 2>/dev/null || echo none)
+            if [ "$cur" = "$sha" ]; then
+              return 0
+            fi
+            rm -rf "$dir"
+            git clone --quiet "$repo" "$dir"
+            git -C "$dir" checkout --quiet -f "$sha"
+          }
+          mkdir -p /opt/data/profiles/homelab/plugins
+          pin_plugin ponytail https://github.com/DietrichGebert/ponytail.git c01848810e995f356b91dfcf5d1d24fa8c5dda67
+          chown -R 10000:10000 /opt/data/profiles/homelab/plugins
           chown 10000:10000 /opt/data/profiles /opt/data/profiles/* /opt/hermes-work /opt/hermes-work/*
         volumeMounts:
         - name: data

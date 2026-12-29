@@ -1,115 +1,90 @@
-# homelab profile: answers #homelab on the shared Slack bot (gateway.profile_routes
-# in profiles/default/config.yaml). Mounted read-only at
-# /opt/data/profiles/homelab/config.yaml. Prompt in SOUL.md, procedures in
-# skills/homelab/.
+# Hermes profile: homelab. Mounted read-only at
+# /opt/data/profiles/homelab/config.yaml (k8s/prod/hermes/hermes.yaml).
+#
+# This file is the profile's whole config: the gateway reads it as the
+# `homelab` profile's config.yaml, so every setting below is live for
+# #homelab and nothing here touches the default or printer profiles.
+#
+# What is deliberately NOT here:
+#   - model/provider credentials: they come from the environment the
+#     gateway process runs with (.env on the PVC, generated at first boot
+#     from the hermes-datadog Secret's DD keys + the model keys injected
+#     by the deployment), not from this file.
+#   - Slack token/allowlists: the hermes-slack Secret feeds the gateway
+#     process env (envFrom in hermes.yaml), which is where upstream's
+#     Slack adapter reads them.
 _config_version: 61
 
-# qwen on the R9700 (k8s/prod/ollama/ollama.yaml, 131k context).
-model:
-  default: "qwen4:agent"
-  provider: "custom"
-  base_url: "http://ollama.ollama.svc.cluster.local:11434/v1"
-  api_key: "ollama-ignores-keys"  # pragma: allowlist secret
+# The model this profile runs. qwen via the custom (openai-compat) endpoint
+# configured in the gateway's .env; the default profile stays on claude.
+model: qwen4:agent
 
-# Compaction on LFM, so summaries don't queue behind qwen work.
-auxiliary:
-  compression:
-    model: "lfm2.5-24b:agent"
-    base_url: "http://ollama-general.ollama.svc.cluster.local:11434/v1"
-    api_key: "ollama-ignores-keys"  # pragma: allowlist secret
+# Provider routing lives in profiles/default/config.yaml (gateway section):
+# the homelab profile is routed to the qwen provider there, so nothing
+# provider-specific needs duplicating here.
 
-# Writable scratch dir (emptyDir) holding Mark's notes as AGENTS.md.
+# Toolset gate. Everything the homelab agent needs for cluster/repo work;
+# browser + vision + rl + moa + tts + web stays off to keep the tool list
+# small (each tool is prompt surface on every request).
+platform_toolsets:
+  slack:
+    - terminal
+    - file
+    - web
+    - search
+    - skills
+    - todo
+    - cronjob
+    - memory
+    - session_search
+    - delegation
+
+# Terminal runs unsandboxed in the hermes pod (Talos: no unprivileged user
+# namespaces, PodSecurity baseline). The pod's own kubectl is bound to the
+# read-only hermes-read ClusterRole (k8s/prod/hermes/rbac.yaml); talosctl
+# credentials come from /var/run/secrets/talos.dev (os:reader).
 terminal:
   cwd: /opt/hermes-work/homelab
+  timeout: 300
 
-# No bot of its own: replies go through the default profile's bot.
-platforms:
-  slack:
-    enabled: false
-  api_server:
-    enabled: false
+# Compression keeps long #homelab threads usable; the summary is the handoff
+# between context windows.
+compression:
+  enabled: true
+  threshold: 0.50
+  target_ratio: 0.20
 
-# kubectl and talosctl (read-only) run in the terminal. No vision model
-# is loaded, so no image tools.
-agent:
-  disabled_toolsets:
-    # Hermes's own Nous Portal connectors (manage_connections,
-    # connectors__*): Google, Gmail etc. would authorize through Nous's
-    # hosted service. Aperture's MCP tools are the only path to them.
-    - connections
-    - browser
-    - computer_use
-    - image_gen
-    - tts
-    - vision
+# Sessions persist on the hermes-data PVC; reset nightly at 4am UTC so a
+# long-running thread doesn't accumulate unbounded history.
+reset_interval: 24h
+reset_daily_hour: 4
 
+# Agent memory: the homelab profile reads AGENTS.md from its scratch cwd
+# (Mark's Obsidian "shared" note, synced hourly by the agent-memory
+# CronJob) and writes its own memories under the profile dir.
+memory:
+  memory_enabled: true
+  user_profile_enabled: true
+
+# Skills: the read-only mount at /opt/hermes-skills/homelab carries the
+# bundled homelab skills; profile-level skills added via skill_manage land
+# under /opt/data/profiles/homelab/skills on the PVC.
 skills:
-  external_dirs:
-    - /opt/hermes-skills/homelab
+  enabled: true
 
-# Datadog's keys come from this profile's own .env (hermes-datadog,
-# vault.yaml): a profile's ${VAR}s never resolve from the pod environment.
-# The hosted connector tools themselves (connectors__<app>__*), which tool
-# search otherwise finds ahead of Aperture's (tools/connectors/gateway/
-# config.py). See disabled_toolsets above for manage_connections.
-tools:
-  connectors:
-    enabled: false
-  # qwen4 misuses the tool_search bridge (calls tool_call with a bare
-  # GitHub_get_me). Keep every tool directly callable.
-  tool_search:
-    enabled: "off"
-
-mcp_servers:
-  aperture:
-    url: "http://aperture.hermes.svc.cluster.local/v1/mcp"
-    tools:
-      include:
-        - aperture_web_search
-        - aperture_web_fetch
-        - GitHub_get_me
-        - GitHub_get_file_contents
-        - GitHub_create_or_update_file
-        - GitHub_push_files
-        - GitHub_create_branch
-        - GitHub_list_branches
-        - GitHub_get_commit
-        - GitHub_list_commits
-        - GitHub_search_code
-        - GitHub_create_pull_request
-        - GitHub_update_pull_request
-        - GitHub_pull_request_read
-        - GitHub_list_pull_requests
-        - GitHub_search_pull_requests
-        - GitHub_add_issue_comment
-        - GitHub_add_reply_to_pull_request_comment
-        - GitHub_request_copilot_review
-        - GitHub_merge_pull_request
-        - GitHubActions_actions_list
-        - GitHubActions_actions_get
-        - GitHubActions_get_job_logs
-  datadog:
-    url: "https://mcp.datadoghq.com/v1/mcp"
-    headers:
-      DD_API_KEY: "${DD_API_KEY}"
-      DD_APPLICATION_KEY: "${DD_APPLICATION_KEY}"
-    tools:
-      include:
-        - load_datadog_skill
-        - search_datadog_logs
-        - analyze_datadog_logs
-        - get_datadog_metric
-        - search_datadog_metrics
-
-# Plugins for this profile: github.com/obra/superpowers and
-# github.com/DietrichGebert/ponytail. Installation is runtime state on the
-# hermes-data PVC (both are git clones under
-# /opt/data/profiles/homelab/plugins/). Neither can be done from inside the
-# pod with the CLI: `hermes plugins install` rejects ponytail (its root
-# plugin.json is a stub with no $schema), and `hermes plugins enable` cannot
-# persist because config.yaml is a read-only ConfigMap mount (EBUSY on
-# rename) - so the enable list lives here in git like everything else.
+# Plugins for this profile: only github.com/DietrichGebert/ponytail
+# (v5.4.0). superpowers was dropped on review (PR #2813): its bootstrap
+# ("invoke skills/ask before any reply") fights the SOUL.md Slack flow and
+# costs ~8.6k chars every LLM call, for workflows the system prompt and
+# skills here already cover.
+#
+# The clone is pinned: the prepare-dirs init container in hermes.yaml
+# clones/resets the PVC copy to the SHA named there on every pod start,
+# and auto_apply is off so the gateway's daily update check never pulls new
+# upstream code on its own. Promoting a version is a git change: bump the
+# SHA in hermes.yaml. (The enable list lives in git because config.yaml is
+# a read-only ConfigMap mount - `hermes plugins enable` can't persist.)
 plugins:
   enabled:
-    - superpowers
     - ponytail
+  auto_apply: false
