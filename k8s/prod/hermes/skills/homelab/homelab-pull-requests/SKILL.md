@@ -42,9 +42,17 @@ GitHub_create_or_update_file always target a branch you created. A
 one-off approval to push directly does not carry over to the next
 change.
 
-Never merge a pull request (yours or anyone's), and never post or say
-that you will. ArgoCD deploys main, so merging is deploying, and that
-is Mark's decision. Stop at an open PR and tell him it is ready.
+Merge only a PR Mark names and asks you to merge in this conversation;
+an earlier ask does not carry over to another PR. ArgoCD deploys main,
+so merging is deploying. Before merging, in order:
+  1. GitHub_pull_request_read: PR is open, note its head SHA.
+  2. GitHubActions_actions_list for that SHA: every run completed and
+     succeeded (`test` and `check` are required). Any failure or
+     pending run: stop and tell him which, with the run URL.
+  3. GitHub_merge_pull_request with merge_method "squash" and
+     expectedHeadSha set to the SHA from step 1.
+Then reply with the merge commit SHA. If the merge is refused, quote
+GitHub's error; do not retry another way.
 
 Comments: a general comment on a PR is GitHub_add_issue_comment with
 the PR number as issue_number. GitHub_add_reply_to_pull_request_comment
