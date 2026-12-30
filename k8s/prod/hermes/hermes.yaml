@@ -146,7 +146,7 @@ spec:
         # kubectl and talosctl come from the image volumes below. The rest
         # is the image's own PATH.
         - name: PATH
-          value: /opt/tools/kubectl/bin:/opt/talosctl:/opt/hermes/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/sbin:/bin
+          value: /opt/tools/kubectl/bin:/opt/talosctl:/opt/hermes/bin:/opt/hermes/.venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
         - name: TALOSCONFIG
           value: /var/run/secrets/talos.dev/config
         # s6-overlay kills services 3s after SIGTERM by default, before
