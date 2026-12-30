@@ -101,19 +101,19 @@ mcp_servers:
         - get_datadog_metric
         - search_datadog_metrics
 
-# Plugins for this profile: only github.com/DietrichGebert/ponytail
-# (v5.4.0). superpowers was dropped on review (PR #2813): its bootstrap
-# ("invoke skills/ask before any reply") fights the SOUL.md Slack flow and
-# costs ~8.6k chars every LLM call, for workflows the system prompt and
-# skills here already cover.
-#
-# The clone is pinned: the prepare-dirs init container in hermes.yaml
-# clones/resets the PVC copy to the SHA named there on every pod start,
-# and auto_apply is off so the gateway's daily update check never pulls new
-# upstream code on its own. Promoting a version is a git change: bump the
-# SHA in hermes.yaml. (The enable list lives in git because config.yaml is
-# a read-only ConfigMap mount - `hermes plugins enable` can't persist.)
+# Plugins for this profile: github.com/obra/superpowers and
+# github.com/DietrichGebert/ponytail. Installation is runtime state on the
+# hermes-data PVC (both are git clones under
+# /opt/data/profiles/homelab/plugins/). Neither can be done from inside the
+# pod with the CLI: `hermes plugins install` rejects ponytail (its root
+# plugin.json is a stub with no $schema), and `hermes plugins enable` cannot
+# persist because config.yaml is a read-only ConfigMap mount (EBUSY on
+# rename) - so the enable list lives here in git like everything else.
+# Both clones are pinned by SHA in the prepare-dirs init container in
+# hermes.yaml, and plugins.auto_apply is off: the gateway never pulls new
+# upstream code on its own. Promoting a version is a git change.
 plugins:
   enabled:
+    - superpowers
     - ponytail
   auto_apply: false
