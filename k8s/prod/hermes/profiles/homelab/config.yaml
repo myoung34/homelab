@@ -11,6 +11,14 @@ model:
   base_url: "http://ollama.ollama.svc.cluster.local:11434/v1"
   api_key: "ollama-ignores-keys"  # pragma: allowlist secret
 
+# Slack threads live for days, and tool output (file reads, kubectl
+# dumps) fills the 131k window within a turn faster than LFM can summarize
+# it. Prune old tool results without a model call once history passes
+# 48k tokens, and compact a thread up front when it resumes after 30 min.
+compression:
+  proactive_prune_tokens: 48000
+  idle_compact_after_seconds: 1800
+
 # Compaction on LFM, so summaries don't queue behind qwen work.
 auxiliary:
   compression:

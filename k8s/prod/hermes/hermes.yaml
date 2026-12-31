@@ -35,9 +35,13 @@ spec:
   # skills, cron job definitions - so unlike the Ollama caches it is not
   # re-pullable.
   storageClassName: longhorn
+  # 5Gi: state uses ~1GB. 20Gi (#2812) was refused by Longhorn's webhook
+  # (one replica sits on cluster14's small disk), which left the hermes
+  # app unable to diff and blocked every later sync. Growing it means
+  # moving that replica to a big disk first.
   resources:
     requests:
-      storage: 20Gi
+      storage: 5Gi
 ---
 apiVersion: v1
 kind: ServiceAccount
@@ -119,6 +123,11 @@ spec:
         # always requires the generated key.
         - name: API_SERVER_HOST
           value: "0.0.0.0"
+        # write_file/patch only write under these. The image default is
+        # /opt/data alone, but profiles work in /opt/hermes-work (SOUL.md),
+        # so every repo edit was denied and fell back to shell scripts.
+        - name: HERMES_WRITE_SAFE_ROOT
+          value: /opt/data:/opt/hermes-work
         # kubectl and talosctl come from the image volumes below. The rest
         # is the image's own PATH.
         - name: PATH
