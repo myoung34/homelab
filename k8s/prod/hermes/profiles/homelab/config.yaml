@@ -12,19 +12,19 @@ model:
   api_key: "ollama-ignores-keys"  # pragma: allowlist secret
 
 # Slack threads live for days, and tool output (file reads, kubectl
-# dumps) fills the 131k window within a turn faster than LFM can summarize
-# it. Prune old tool results without a model call once history passes
-# 48k tokens, and compact a thread up front when it resumes after 30 min.
+# dumps) fills the 131k window within a turn faster than it can be
+# summarized. Prune old tool results without a model call once history
+# passes 48k tokens, and compact a thread up front when it resumes after
+# 30 min.
+#
+# Summaries run on the main model (no auxiliary.compression override).
+# LFM wrote 53 of 117 summaries as raw tool calls instead of text, and
+# its 64k window forced the threshold down to 65k, so threads lost the
+# task on every compaction. qwen summaries queue behind other threads on
+# the one GPU slot; that is the trade.
 compression:
   proactive_prune_tokens: 48000
   idle_compact_after_seconds: 1800
-
-# Compaction on LFM, so summaries don't queue behind qwen work.
-auxiliary:
-  compression:
-    model: "lfm2.5-24b:agent"
-    base_url: "http://ollama-general.ollama.svc.cluster.local:11434/v1"
-    api_key: "ollama-ignores-keys"  # pragma: allowlist secret
 
 # Writable scratch dir (emptyDir) holding Mark's notes as AGENTS.md.
 terminal:
