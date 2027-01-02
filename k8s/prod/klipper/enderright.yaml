@@ -114,7 +114,7 @@ spec:
             - name: host-dev
               mountPath: /dev
         - name: moonraker
-          image: mkuf/moonraker:v0.11.0-39-g44c800f
+          image: mkuf/moonraker:v0.11.0-41-gc390c46
           args:
             - "-d"
             - "/opt/printer_data"
