@@ -51,7 +51,7 @@ EOH
       }
 
       config {
-        image      = "pgsty/silo:RELEASE.2026-12-26T00-00-00Z"
+        image      = "pgsty/silo:RELEASE.2027-01-01T00-00-00Z"
         force_pull = true
 
         command = "server"
