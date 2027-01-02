@@ -42,8 +42,8 @@ spec:
       automountServiceAccountToken: true
       # Serves Qwen4-35B-A3B for async coding agents. Qwen's spec: 35B params
       # with 3B active (MoE) plus 20B n-gram embedding and 2B MTP (Ollama
-      # reports 56.4B total); native 1M context. At 128k context it fits the
-      # 32GB card (23.4GB on GPU, ~10GB offload to host RAM). Clients should
+      # reports 56.4B total); native 1M context. Two 96k slots fit the 32GB
+      # card (31.2GB of 34.2GB VRAM, 100% GPU). Clients should
       # use the tuned `qwen4:agent` tag built by pull-model below.
       #
       # GPU offload (AMD Radeon AI PRO R9700 32GB / gfx1201 via ROCm): requesting
@@ -89,7 +89,8 @@ spec:
         # replays (01a17af2: renovate 4/5, crash 1/3). Qwen4 is a
         # generational step up - measured on this node, 131k context, both
         # models with the same tuned tag:
-        #   qwen4:agent    ~59 tok/s generation, ~144 tok/s prompt read
+        #   qwen4:agent    ~62 tok/s generation, ~2,900 tok/s prompt read
+        #                  (both flat from 4k to 222k, measured 2027-01-01)
         #   qwen3.8:agent  ~38 tok/s generation, ~965 tok/s prompt read (20k)
         # MTP head works on Qwen4 too (draft acceptance 0.56 in the load
         # log). Cold load ~40s vs ~10-30s for qwen3.8; KEEP_ALIVE=-1 keeps
@@ -102,13 +103,15 @@ spec:
         # draft_num_predict 4 for the MTP head.
         #
         # use_mmap false - mmap'd loads stalled re-reading from Longhorn.
-        # num_ctx 131072 - agent sessions run long; the 128k KV cache fits
-        # in the VRAM left after the 23.4GB weights. Qwen4's native context
-        # is 1M; we don't need it.
+        # num_ctx 98304 - per slot; OLLAMA_NUM_PARALLEL=2 below makes the KV
+        # cache 196k. Measured VRAM: 131k 28.9GB, 196k 31.2GB, 262k 33.5GB
+        # (too tight on 34.2GB). Multi-fact recall held from 22k to 222k,
+        # so the window size isn't what limits quality; cache evictions are.
         # num_batch 2048 - 512, 1024 and 4096 were all within 3% on qwen3.8.
-        # num_predict 32768 - caps one reply, thinking included. Thinking
-        #   counts against the 131k context, so leave room for the prompt:
-        #   ~31k fixed cost plus a compaction threshold of 70k.
+        # num_predict 16384 - caps one reply, thinking included. Thinking
+        #   counts against the 96k window; Hermes compacts at ~74k (75%),
+        #   so 74k + 16k fits. Only 8 of 719 homelab replies ever passed 16k
+        #   (median 1.3k, p90 6.2k).
         #
         # The qwen3.8 tags are kept for a tag-swap rollback; the older
         # qwen3:4b / qwen3:8b and test pulls are removed (see rm below).
@@ -141,9 +144,9 @@ spec:
           PARAMETER repeat_penalty 1
           PARAMETER draft_num_predict 4
           PARAMETER use_mmap false
-          PARAMETER num_ctx 131072
+          PARAMETER num_ctx 98304
           PARAMETER num_batch 2048
-          PARAMETER num_predict 32768
+          PARAMETER num_predict 16384
           EOF
           ollama create qwen4:agent -f /tmp/Modelfile
           # One rm per model: a multi-arg rm stops at the first missing one.
@@ -203,16 +206,18 @@ spec:
         # second loaded model could only fit by evicting it.
         - name: OLLAMA_MAX_LOADED_MODELS
           value: "1"
-        # One request at a time. Each extra slot adds its own context (and
-        # Ollama sizes KV per slot), and there's no VRAM/RAM headroom left;
-        # concurrent agents queue instead (OLLAMA_MAX_QUEUE, default 512).
+        # Two slots, each with its own 96k context and prompt cache (Ollama
+        # multiplies the KV cache by this; 196k total = 31.2GB measured).
+        # With one slot, every approval, summary or other-thread call evicted
+        # a thread's cached prompt, and its next call re-read ~70k tokens:
+        # median 28.7s to first token vs 1.1s uninterrupted (400 of 711 calls).
         - name: OLLAMA_NUM_PARALLEL
-          value: "1"
+          value: "2"
         # Default context for requests that don't set num_ctx (e.g. clients
         # hitting the bare tag); matches the :agent tag so they don't force a
         # reload at a different size.
         - name: OLLAMA_CONTEXT_LENGTH
-          value: "131072"
+          value: "98304"
         # Patched-in (images/ollama/context-shift.patch). When a request fills
         # num_ctx, fail it instead of letting llama-server drop the oldest
         # 65533 tokens - system prompt and user request included - and

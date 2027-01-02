@@ -4,9 +4,12 @@
 # skills/printer/, plus the homelab PR skills for k8s/prod/klipper PRs.
 _config_version: 61
 
-# qwen on the R9700 (k8s/prod/ollama/ollama.yaml, 131k context).
+# qwen on the R9700 (k8s/prod/ollama/ollama.yaml): 2 slots x 96k.
+# context_length is pinned: Hermes cached 131072 and sends it as num_ctx
+# on every request, which would reload the model at 2 x 131k.
 model:
   default: "qwen4:agent"
+  context_length: 98304
   provider: "custom"
   base_url: "http://ollama.ollama.svc.cluster.local:11434/v1"
   api_key: "ollama-ignores-keys"  # pragma: allowlist secret

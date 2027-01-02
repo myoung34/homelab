@@ -4,15 +4,18 @@
 # skills/homelab/.
 _config_version: 61
 
-# qwen on the R9700 (k8s/prod/ollama/ollama.yaml, 131k context).
+# qwen on the R9700 (k8s/prod/ollama/ollama.yaml): 2 slots x 96k.
+# context_length is pinned: Hermes cached 131072 and sends it as num_ctx
+# on every request, which would reload the model at 2 x 131k.
 model:
   default: "qwen4:agent"
+  context_length: 98304
   provider: "custom"
   base_url: "http://ollama.ollama.svc.cluster.local:11434/v1"
   api_key: "ollama-ignores-keys"  # pragma: allowlist secret
 
 # Slack threads live for days, and tool output (file reads, kubectl
-# dumps) fills the 131k window within a turn faster than it can be
+# dumps) fills the 96k window within a turn faster than it can be
 # summarized. Prune old tool results without a model call once history
 # passes 48k tokens, and compact a thread up front when it resumes after
 # 30 min.
