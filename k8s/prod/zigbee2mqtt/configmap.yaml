@@ -75,6 +75,9 @@ data:
       '0xffffb40e060579ee':
         friendly_name: wall-4
         description: THIRDREALITY 3RSP02028BZ location:upstairs deck light
+      '0xffffb40e060a2006':
+        friendly_name: workspace-plant-lights
+        description: THIRDREALITY 3RSP02028BZ location:workspace plant lights
       '0x00158d008bbf3f0e':
         friendly_name: workspace_hvac_pan
         description: aqara LUMI LUMI (Water leak sensor) location:hvac pan
